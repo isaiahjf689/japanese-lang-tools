@@ -63,6 +63,14 @@ td.w{font-size:18px;white-space:nowrap}
 .practice{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 18px 16px}
 .practice .bar{margin:12px 0 10px}
 .copyrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.alist{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.alist>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 16px;min-height:52px}
+.alist>summary::-webkit-details-marker{display:none}
+.alist>summary h2{font-size:20px;margin:0}
+.alist>summary em{font-style:normal;color:var(--red);font-weight:700;font-size:15px}
+.alist>summary::after{content:"";margin-left:auto;width:10px;height:10px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}
+.alist[open]>summary::after{transform:rotate(-135deg)}
+.alist #groups{padding:0 16px 8px}
 .gram{margin-top:26px}
 .gram details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
 .gram summary{cursor:pointer;padding:12px 14px;font-weight:700;min-height:44px;display:flex;justify-content:space-between;gap:10px;align-items:center}
@@ -121,10 +129,10 @@ td.w{font-size:18px;white-space:nowrap}
       <p class="note" style="margin-top:6px">The prompt includes your rules, practice types, word list and grammar. Paste it into a fresh AI chat.</p>
     </div>
 
-    <div class="bar">
-      <h2>Your allowed list</h2>
-    </div>
-    <div id="groups"></div>
+    <details class="alist" id="alist">
+      <summary><h2>Your allowed list</h2><em id="acount"></em></summary>
+      <div id="groups"></div>
+    </details>
     <div class="gram">
       <div class="bar" style="margin-top:0"><h2>Grammar you know</h2><span class="note" id="gcount" style="margin:0"></span></div>
       <div id="gram"></div>
@@ -267,7 +275,7 @@ function compute(){
     if(seen.has(w))continue;seen.add(w);
     if(sel.has(p))allowed.push(r);
   }
-  $('count').textContent=allowed.length;
+  $('count').textContent=allowed.length;$('acount').textContent=`${allowed.length} words`;
   const s=$('seal');s.classList.add('pop');setTimeout(()=>s.classList.remove('pop'),200);
   const by={};for(const r of allowed)(by[r[5]]=by[r[5]]||[]).push(r[0]);
   const groups=POS.filter(([k])=>by[k]);
@@ -320,6 +328,8 @@ $('copyList').addEventListener('click',()=>copyFrom($('copyList'),'outList','Cop
 $('prac').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;e.target.checked?psel.add(k):psel.delete(k);store.set('prac',[...psel]);compute()});
 
 renderPos();renderGram();renderPrac();
+$('alist').open=store.get('alistOpen',false);
+$('alist').addEventListener('toggle',()=>store.set('alistOpen',$('alist').open));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;compute();if(store.get('tab','gen')==='master')tab('master')}).catch(()=>{$('groups').innerHTML='<p class="empty">Couldn’t load the word list. Reload the page.</p>'});
 }
