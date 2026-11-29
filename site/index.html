@@ -62,6 +62,12 @@ td.w{font-size:18px;white-space:nowrap}
 .more{margin:14px 0}
 .practice{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 18px 16px}
 .practice .bar{margin:12px 0 10px}
+.newrow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px;font-size:15px}
+.newtog{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:700}
+.newtog input{accent-color:var(--red);width:20px;height:20px}
+.newpct{display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
+.newpct input{width:4.5em;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
+.newpct.off{opacity:.45}
 .copyrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .alist{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .alist>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 16px;min-height:52px}
@@ -126,6 +132,10 @@ td.w{font-size:18px;white-space:nowrap}
     <div class="practice">
       <div class="bar"><h2>Practice type</h2><span class="note" id="pcount" style="margin:0"></span></div>
       <div class="pos" id="prac" style="margin-top:0"></div>
+      <div class="newrow">
+        <label class="newtog"><input type="checkbox" id="newOn"> Allow new words</label>
+        <label class="newpct" id="newPctWrap">up to <input type="number" id="newPct" min="1" max="20" step="1" value="2" inputmode="numeric"> % of the text</label>
+      </div>
       <div class="copyrow">
         <button class="btn primary" id="copy">Copy prompt</button>
         <button class="btn" id="copyList">Copy list only</button>
@@ -239,24 +249,32 @@ const PRACTICE=[
 ['questions','Reading questions','Reading questions: after any text, ask 3 simple questions about it in Japanese for me to answer in Japanese.']
 ];
 let psel=new Set(store.get('prac',['scenarios']));
+function newOpt(){if(!$('newOn').checked)return 0;const v=parseInt($('newPct').value,10);return isNaN(v)?2:Math.max(1,Math.min(20,v))}
+function renderNew(){$('newPctWrap').classList.toggle('off',!$('newOn').checked);$('newPct').disabled=!$('newOn').checked}
 function renderPrac(){$('prac').innerHTML=PRACTICE.map(([k,l])=>`<label><input type="checkbox" data-p="${k}" ${psel.has(k)?'checked':''}> ${esc(l)}</label>`).join('')}
 function buildPrompt(list,hasGram){
   const tasks=PRACTICE.filter(([k])=>psel.has(k)).map(([,,t])=>t);
   const conj=hasGram?'conjugations of allowed verbs and adjectives, but only using grammar on the list':'basic conjugations of allowed verbs and adjectives';
   const taskText=tasks.length?(tasks.length>1?'Do these one at a time, in order. Wait for me to say "next" before moving on.\n':'')+tasks.map((t,i)=>`${tasks.length>1?(i+1)+'. ':''}${t}`).join('\n'):'Ask me what kind of practice I want.';
+  const nw=newOpt();
+  const rule3=nw?`3. NEW WORDS: you may use words that aren't on the list, but they must stay at or under ${nw}% of the words in each text (don't count particles, だ/です or names). Pick useful, common words, and reuse them so they stick. Before each text, put a NEW WORDS table: word | reading | meaning. Anything not on the list and not in the table is not allowed.`:"3. If a word you need isn't on the list, rephrase. Never sneak it in.";
+  const check=nw?`CHECK BEFORE ANSWERING
+If you can run code: tokenize your text and compare each word against the list.
+If you can't: go through it word by word yourself.
+Every off-list word must be in the NEW WORDS table, and new words must be ${nw}% or less of the total. Rewrite until both are true. Then, under the text, write "New words: X of Y (Z%)".`:`CHECK BEFORE ANSWERING
+If you can run code: tokenize your text and compare each word against the list.
+If you can't: go through it word by word yourself.
+Rewrite until nothing is off-list. Then, under the text, write "Off-list: none", or list any word you couldn't avoid.`;
   return `You're writing Japanese practice material for me. I'm a beginner.
 
 RULES
-1. Use only the vocabulary${hasGram?' and grammar':''} in the ALLOWED LIST below.
+1. Use only the vocabulary${hasGram?' and grammar':''} in the ALLOWED LIST below${nw?', plus the new words allowed by rule 3':''}.
 2. Exceptions: particles, だ/です and their forms, numbers, people's names, and ${conj}.
-3. If a word you need isn't on the list, rephrase. Never sneak it in.
+${rule3}
 4. Natural Japanese only. Short sentences. No furigana, no romaji.
 5. Don't translate unless I ask.
 
-CHECK BEFORE ANSWERING
-If you can run code: tokenize your text and compare each word against the list.
-If you can't: go through it word by word yourself.
-Rewrite until nothing is off-list. Then, under the text, write "Off-list: none", or list any word you couldn't avoid.
+${check}
 
 PRACTICE
 ${taskText}
@@ -332,6 +350,9 @@ $('copyList').addEventListener('click',()=>copyFrom($('copyList'),'outList','Cop
 $('prac').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;e.target.checked?psel.add(k):psel.delete(k);store.set('prac',[...psel]);compute()});
 
 renderPos();renderGram();renderPrac();
+$('newOn').checked=store.get('newOn',false);$('newPct').value=store.get('newPct',2);renderNew();
+$('newOn').addEventListener('change',()=>{store.set('newOn',$('newOn').checked);renderNew();compute()});
+$('newPct').addEventListener('input',()=>{store.set('newPct',newOpt()||parseInt($('newPct').value,10)||2);compute()});
 $('alist').open=store.get('alistOpen',false);
 $('alist').addEventListener('toggle',()=>store.set('alistOpen',$('alist').open));
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let shown=false;
