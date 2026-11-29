@@ -2,7 +2,7 @@
 
 **Live:** https://isaiahjf689.github.io/japanese-lang-tools/
 
-A small static site (installable as a PWA) with three tools, switched with the nav bar at the top.
+A small static site (installable as a PWA) with four tools, switched with the nav bar at the top.
 
 ## Vocab list (`index.html`)
 
@@ -24,6 +24,16 @@ A graded reader built on the same word list and grammar you set on the Vocab lis
 - **Reading:** tap any word for reading, meaning and its Kaishi/WK position; furigana for new words, all, or off; new and off-list words highlighted; text-to-speech.
 - **After reading:** known-word %, lookups, time and characters/minute; comprehension questions (AI-graded if a key is set); rate the story too easy / just right / too hard. History and level-up tips are kept on this device.
 
+## Chat (`chat.html`)
+
+Text-chat practice with three roles, each kept within your word list and grammar:
+
+- **Tutor** (polite です/ます, corrects every message with particle nuance notes). Default model: Claude Sonnet 5.5.
+- **Friend** (casual plain forms, notes only for real mistakes). Default: Claude Haiku 5.5.
+- **Girlfriend** (casual, warm, wholesome; notes only for real mistakes). Default: Claude Haiku 5.5.
+
+Each role has its own saved conversation. Replies are tokenized for tap-to-define, furigana and off-list highlighting, with text-to-speech. Anthropic requests use prompt caching on the system prompt and conversation, and an estimated running cost is shown per chat. Provider and key are shared with the Reader.
+
 ## Wanikanify (`wanikanify.html`)
 
 Adds WaniKani mnemonics and kanji breakdowns to an Anki deck (e.g. Kaishi 1.5k). Upload an `.apkg`, paste your own WaniKani API token, and the deck is rebuilt in the browser. Nothing goes to a server except your token, which goes only to WaniKani.
@@ -34,6 +44,7 @@ Adds WaniKani mnemonics and kanji breakdowns to an Anki deck (e.g. Kaishi 1.5k).
 |---|---|
 | `index.html` | Vocab list tool |
 | `reader.html` | Graded reader |
+| `chat.html` | Chat practice (tutor / friend / girlfriend) |
 | `wanikanify.html` | Wanikanify tool |
 | `data.json` | Word data: `[word, reading, meaning, kaishi_index, wk_level, part_of_speech]`, one record per line |
 | `manifest.webmanifest`, icons | PWA install metadata |
