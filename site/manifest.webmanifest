@@ -1,7 +1,7 @@
 {
-  "name": "Allowed Vocab List",
-  "short_name": "Vocab",
-  "description": "Kaishi + WaniKani allowed-vocab generator",
+  "name": "Japanese Tools",
+  "short_name": "JP Tools",
+  "description": "Allowed vocab list + Wanikanify",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

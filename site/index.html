@@ -3,14 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#1b1a19">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Vocab">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="JP Tools">
 <title>Allowed Vocab List</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -24,7 +23,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1000px;margin:0 auto;padding:calc(clamp(20px,4vw,48px) + env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
 h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 6px;font-weight:900;text-wrap:balance}
 .sub{color:var(--mute);margin:0 0 22px}
 .tabs{display:flex;gap:6px;margin-bottom:18px;border-bottom:1px solid var(--line)}
@@ -78,8 +77,15 @@ td.w{font-size:18px;white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){.seal{transition:transform .25s}.seal.pop{transform:rotate(-6deg) scale(1.06)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style id="topnav">
+.tn{position:sticky;top:0;z-index:50;display:flex;gap:6px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:#1b1a19;box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.tn a{color:#ece9e3;text-decoration:none;font:600 15px/1 system-ui,-apple-system,sans-serif;padding:0 14px;min-height:40px;border-radius:999px;display:inline-flex;align-items:center}
+.tn a[aria-current=page]{background:#d93a1f;color:#fff}
+.tn a:focus-visible{outline:3px solid #ff6a4d;outline-offset:2px}
+</style>
 </head>
 <body>
+<nav class="tn" aria-label="Tools"><a href="./" aria-current="page">Vocab list</a><a href="wanikanify.html">Wanikanify</a></nav>
 <div class="wrap">
   <h1>Allowed vocab list</h1>
   <p class="sub">Kaishi 1.5k + WaniKani, combined. Enter what you know and copy the list into any AI chat.</p>
