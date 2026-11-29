@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1a19">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="JP Tools">
+<title>Allowed Vocab List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet study tool, direct, no fluff
+   IDEA: a stamped study card — the result count is a vermilion hanko seal
+   PICTURE: the live allowed list itself, large, grouped by part of speech
+   COLOUR and TYPE: paper white + sumi ink, one vermilion accent; Zen Kaku Gothic New
+   LAYOUT: controls + seal on top, allowed list below, master list in a second tab */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141312);--card:light-dark(#ffffff,#1d1c1a);--ink:light-dark(#1b1a19,#ece9e3);--mute:light-dark(#6b6760,#a29d94);--line:light-dark(#e4e0d8,#33312d);--red:light-dark(#d93a1f,#ff6a4d);--chip:light-dark(#f1eee8,#2a2825)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 6px;font-weight:900;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 22px}
+.tabs{display:flex;gap:6px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font:inherit;font-weight:700;padding:10px 12px;min-height:44px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+input[type=number],input[type=search]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:9em}
+input[type=search]{width:100%}
+input:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.seal{width:112px;height:112px;border-radius:50%;border:4px solid var(--red);color:var(--red);display:grid;place-content:center;text-align:center;transform:rotate(-6deg)}
+.seal b{font-size:clamp(28px,6vw,36px);line-height:1;font-weight:900}
+.seal span{font-size:13px;font-weight:700}
+.pos{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pos label{display:inline-flex;align-items:center;gap:6px;background:var(--chip);border-radius:999px;padding:6px 12px;min-height:40px;font-size:14px;cursor:pointer}
+.pos input{accent-color:var(--red);width:18px;height:18px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{font:inherit;font-weight:700;font-size:14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;min-height:44px;cursor:pointer}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:22px 0 10px}
+.bar h2{font-size:20px;margin:0}
+.group{margin:0 0 18px}
+.group h3{font-size:14px;color:var(--mute);margin:0 0 8px;font-weight:700}
+.group h3 em{font-style:normal;color:var(--red)}
+.words{display:flex;flex-wrap:wrap;gap:6px}
+.words span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-size:17px}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font:15px/1.7 "Zen Kaku Gothic New",sans-serif;max-height:260px;overflow:auto}
+.empty{color:var(--mute);padding:20px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:700}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.w{font-size:18px;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.more{margin:14px 0}
+.practice{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 18px 16px}
+.practice .bar{margin:12px 0 10px}
+.copyrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.gram{margin-top:26px}
+.gram details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+.gram summary{cursor:pointer;padding:12px 14px;font-weight:700;min-height:44px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.gram summary em{font-style:normal;color:var(--red);font-size:14px}
+.gram ol{list-style:none;margin:0;padding:0 8px 8px}
+.gram li label{display:flex;gap:10px;align-items:center;padding:8px 6px;min-height:44px;border-top:1px solid var(--line);cursor:pointer}
+.gram li input{accent-color:var(--red);width:20px;height:20px;flex:none}
+.gram li b{font-weight:700;font-size:17px}
+.gram li span{color:var(--mute);font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:600px){.top{grid-template-columns:1fr}.seal{justify-self:start;width:96px;height:96px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.seal{transition:transform .25s}.seal.pop{transform:rotate(-6deg) scale(1.06)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style id="topnav">
+.tn{position:sticky;top:0;z-index:50;display:flex;gap:6px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:#1b1a19;box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.tn a{color:#ece9e3;text-decoration:none;font:600 15px/1 system-ui,-apple-system,sans-serif;padding:0 14px;min-height:40px;border-radius:999px;display:inline-flex;align-items:center}
+.tn a[aria-current=page]{background:#d93a1f;color:#fff}
+.tn a:focus-visible{outline:3px solid #ff6a4d;outline-offset:2px}
+</style>
+</head>
+<body>
+<nav class="tn" aria-label="Tools"><a href="./" aria-current="page">Vocab list</a><a href="wanikanify.html">Wanikanify</a></nav>
+<div class="wrap">
+  <h1>Allowed vocab list</h1>
+  <p class="sub">Kaishi 1.5k + WaniKani, combined. Enter what you know and copy the list into any AI chat.</p>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-gen" aria-selected="true">Generator</button>
+    <button role="tab" id="t-master" aria-selected="false">Master list</button>
+  </div>
+
+  <section id="gen">
+    <div class="top">
+      <div>
+        <div class="inputs">
+          <label class="f">Kaishi words known<input id="ka" type="number" min="0" max="1500" step="10" value="200" inputmode="numeric"></label>
+          <label class="f">WaniKani level<input id="wk" type="number" min="0" max="60" step="1" value="5" inputmode="numeric"></label>
+        </div>
+        <div class="pos" id="pos"></div>
+        <div class="presets">
+          <button class="btn" data-preset="nn">Nouns + na-adj only</button>
+          <button class="btn" data-preset="all">All types</button>
+        </div>
+      </div>
+      <div class="seal" id="seal"><b id="count">0</b><span>words</span></div>
+    </div>
+
+    <div class="practice">
+      <div class="bar"><h2>Practice type</h2><span class="note" id="pcount" style="margin:0"></span></div>
+      <div class="pos" id="prac" style="margin-top:0"></div>
+      <div class="copyrow">
+        <button class="btn primary" id="copy">Copy prompt</button>
+        <button class="btn" id="copyList">Copy list only</button>
+      </div>
+      <p class="note" style="margin-top:6px">The prompt includes your rules, practice types, word list and grammar. Paste it into a fresh AI chat.</p>
+    </div>
+
+    <div class="bar">
+      <h2>Your allowed list</h2>
+    </div>
+    <div id="groups"></div>
+    <div class="gram">
+      <div class="bar" style="margin-top:0"><h2>Grammar you know</h2><span class="note" id="gcount" style="margin:0"></span></div>
+      <div id="gram"></div>
+    </div>
+    <details>
+      <summary class="note" style="cursor:pointer">Preview the copied prompt</summary>
+      <pre id="out"></pre><pre id="outList" hidden></pre>
+    </details>
+    <p class="note">Parts of speech were tagged automatically, so a few words may be in the wrong group. Words written differently in the two sources (kana in one, kanji in the other) can appear twice.</p>
+  </section>
+
+  <section id="master" hidden>
+    <input type="search" id="q" placeholder="Search word, reading or meaning">
+    <div class="pos" style="margin-bottom:10px">
+      <label><input type="checkbox" id="onlyKnown"> Only words in my allowed list</label>
+    </div>
+    <p class="note" id="mcount"></p>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Word</th><th>Reading</th><th>Meaning</th><th>Type</th><th>Kaishi #</th><th>WK lvl</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <div class="more"><button class="btn" id="more" hidden>Show more</button></div>
+  </section>
+</div>
+
+<script>
+{
+const POS=[['noun','Nouns'],['na-adj','Na-adjectives'],['i-adj','I-adjectives'],['verb','Verbs'],['adverb','Adverbs'],['pre-noun','Pre-noun (この etc.)'],['other','Expressions / other']];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+let DATA=[],sel=new Set(POS.map(p=>p[0])),allowed=[],shown=200;
+
+const store={get(k,d){try{const v=localStorage.getItem('vl-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('vl-'+k,JSON.stringify(v))}catch(e){}}};
+$('ka').value=store.get('ka',200);$('wk').value=store.get('wk',5);
+sel=new Set(store.get('pos',POS.map(p=>p[0])));
+
+const GRAMMAR=[
+['Basic grammar',[
+['だ','To be, is'],['じゃない','Is not, isn’t'],['だった・でした','Was, were'],['じゃなかった','Was not, wasn’t'],
+['は','As for… (topic)'],['も','Also, too, even'],['が','Subject / identification particle'],['な-Adjectives','Adjectives that are also nouns'],
+['好き','Like, fond of'],['い-Adjectives','Adjectives ending in い'],['いい','Good'],
+['る-Verb (Dictionary)','Ichidan verbs'],['う-Verb (Dictionary)','Godan verbs'],['る-Verb (Negative)','Will/does/do (not)'],['う-Verb (Past)','Past tense'],
+['を','Object marking particle'],['に','In, at, to, for, on'],['へ','To, toward'],['で','At, in'],['で','With, by (using)'],
+['他動詞・自動詞','Transitive vs intransitive'],['Verb［た・ている］+ Noun','Relative clause'],['がある + Noun','Noun (B) that has noun (A)'],
+['と','And'],['や','Things like, and the like'],['とか〜とか','Among other things, such as'],
+['の','Possession'],['の','Verb nominalizer, the one who…'],['の','Possessive (noun omission)'],['〜んです・のです','Explanatory, emphasis'],
+['たくさん','Many, a lot of'],['ぜんぜん','(Not) at all'],['けっこう','Quite, fairly'],['ね','Isn’t it?, right?'],['よ','Emphasis']]],
+['Essential grammar',[
+['Verb + にいく','To go in order to'],['です','To be, is (polite)'],['か','Question marking particle'],['Question-phrase + か','Questions within sentences'],
+['なにか・なにも','Something, nothing, anything'],['誰か・どこか・誰も・どこも','Someone, somewhere, no one, nowhere'],['でも','Or something, any…, no matter'],
+['Adjective + て・Noun + で','And… (conjunctive)'],['Adjective + て + B','And…, both and'],['Verb + て + B','And then (sequence)'],
+['から','Because, since'],['ので','Because, so'],['のに','Despite, although'],['が','But, however'],['けど・だけど','But, however'],['し〜し','And, giving reasons'],['たり〜たりする','Things like ~ and ~'],
+['ている①','Is ~ing'],['ている②','State of being, has done'],['ている③','Has done, repetition'],['てある','Has been done (remaining state)'],['ておく','Do in advance'],['ていく','To ~ and go, go on'],['てくる','To come to, become, has been ~ing'],
+['れる・られる (Potential)','To be able, can'],['見える','To be visible'],['聞こえる','To be audible'],['ことができる','Can, be able to'],['得る・得る','Is able to, possible'],
+['〜になる・〜くなる','To become'],['にする','To decide on, make into'],['ことになる','It’s been decided that'],['ようになる','To come to be that'],['ことにする','To decide to'],['ようにする','To make sure to'],
+['と','If, when (conditional)'],['なら','If it’s the case'],['ば','If… then'],['たら','When, if'],['ばいい','Should, it’d be good if'],['たらいい・といい','It would be nice if, I hope'],['もし','If (emphasis)'],
+['てはいけない','Must not'],['てはならない','Must not, should not'],['なければいけない','Must do'],['なければならない','Must do'],['なくてはいけない','Must do'],['なくてはならない','Must do'],['ないと','Must, have to'],['なくちゃ・なきゃ','Must (casual)'],
+['てもいい','It’s fine if, may'],['てもかまわない','It doesn’t matter if'],['たい','Want to do'],['がほしい','To want something'],
+['Verb［よう］','Let’s (casual volitional)'],['ましょう','Let’s (polite volitional)'],['〜ましょうか','Shall we, shall I'],['たらどう','Why don’t you…?'],
+['と','Quotation'],['ときいた','I heard that'],['とおもう','I think'],['って','Casual quotation'],['って','As for, speaking of (casual は)'],
+['という','Called, named'],['というのは','~ known as ~ is, means'],['そういう','Like that, kind of'],['ということ','The ~ that ~ (nominalization)'],['ということだ','I heard that, it means that'],['だって','I heard, because, but, even'],['んだって','I heard that'],
+['てみる','To try to'],['Verb［volitional］とする','Attempt to, be about to'],['〜ようと思う・〜おうと思う','I think I will'],
+['あげる','To give (away)'],['てあげる','Do something for someone'],['くれる','To give (me)'],['てくれる','Do something for me'],['もらう','To receive'],['てもらう','Have someone do'],['てくれない・てもらえない','Won’t you?, could you?'],
+['てください','Please do'],['ないでください','Please don’t'],['なさい','Command to do'],['な','Don’t (prohibitive)'],
+['なんか・なんて','Such as, things like'],['さ - Filler','Like, you know'],['さ - Casual よ','Casual よ'],['かな','I wonder'],['かい','Question marker'],['かしら','I wonder']]],
+['Special expressions',[
+['Causative (させる)','Make / let'],['Passive (られる)','Passive'],['Causative-passive','Made to do'],['尊敬語・謙譲語','Honorific & humble'],
+['〜てしまう・〜ちゃう','Unintended / completely'],['こと','Generic thing, ことがある'],['ところ','About to / just did'],['もの','Generic thing, reasons'],
+['かもしれない','Might'],['でしょう・だろう','Probably'],
+['だけ','Only'],['のみ','Only (formal)'],['しか','Nothing but'],['ばかり','Nothing but, just'],['〜すぎる','Too much'],['ほど','Extent'],['〜さ','Adjective → noun'],
+['〜よう','Seems, appears'],['みたい','Seems like'],['〜そう','Looks like / I hear'],['らしい','Apparently'],['っぽい','-ish'],
+['方・より','Comparison'],['〜方 (かた)','Way of doing'],['によって・による','Depending on, by'],['〜やすい・〜にくい','Easy / hard to'],
+['〜ず・〜ずに','Without doing'],['〜ん','Casual negative'],['はず','Expected to'],['べき','Should'],['つもり','Intend to'],
+['〜たばかり','Just did'],['〜たとたん','The moment…'],['〜ながら','While'],['〜まくる','Do like crazy'],['まま','As is'],['〜っぱなし','Left as is'],
+['〜ようにする・〜ようになる','Make an effort / come to'],['ことにする・ことになる','Decide / it’s decided'],['わけ','Reason, meaning'],['〜わけがない','No way that…']]],
+['Advanced topics',[
+['である','Formal state of being'],['ではない (formal)','Formal negative'],['〜べく・〜べからず','In order to / must not'],
+['さえ','Even'],['〜はおろか','Let alone'],['〜がる','Show signs of'],['〜ばかりに','Simply because'],['〜めく','Show signs of (spring etc.)'],
+['〜だらけ','Full of'],['〜まみれ','Covered in'],['〜ずくめ','Entirely'],['〜がたい','Difficult to'],['〜かねる','Unable to'],
+['〜がち','Tend to'],['〜つつ','While, although'],['〜きらいがある','Bad tendency'],['〜まい','Won’t, probably not'],['〜であろう','Probably (formal)'],['〜かろう','Volitional of adjectives']]]
+];
+const gkey=(si,i)=>si+'|'+GRAMMAR[si][1][i].join('|');
+let gsel=new Set(store.get('gram2',[]));
+function renderGram(){
+  $('gram').innerHTML=GRAMMAR.map(([title,items],si)=>{
+    const n=items.filter((_,i)=>gsel.has(gkey(si,i))).length;
+    return `<details ${si===0||n?'open':''}><summary>${esc(title)} <em>${n}/${items.length}</em></summary><ol>${items.map(([g,d],i)=>`<li><label><input type="checkbox" data-g="${gkey(si,i)}" ${gsel.has(gkey(si,i))?'checked':''}><b>${esc(g)}</b><span>${esc(d)}</span></label></li>`).join('')}</ol></details>`}).join('');
+}
+const gdup=(()=>{const c={};GRAMMAR.forEach(([,it])=>it.forEach(([g])=>c[g]=(c[g]||0)+1));return c})();
+function gramList(){const out=[];GRAMMAR.forEach(([,items],si)=>items.forEach(([g,d],i)=>{if(gsel.has(gkey(si,i)))out.push(gdup[g]>1?`${g} (${d})`:g)}));return out}
+const PRACTICE=[
+['scenarios','Scenarios','Scenarios: 10 short scenarios. For each, one line of English context, then the Japanese. I explain what’s happening; you correct me.'],
+['dialogue','Dialogue','Dialogue: a 10–12 line conversation between two people in an everyday situation. I explain what’s happening; you correct me.'],
+['story','Short story','Short story: about 150–200 characters. I summarize it in English; you correct me.'],
+['jp2en','JP → EN sentences','Translate to English: 10 Japanese sentences, one at a time. Wait for my translation before giving the next one.'],
+['en2jp','EN → JP sentences','Translate to Japanese: 10 English sentences, one at a time, that I can say using only the list. Correct my Japanese and point out anything that’s correct but unnatural.'],
+['roleplay','Roleplay','Roleplay: pick an everyday situation and talk to me in Japanese as a character. Keep each line short and wait for my reply. Stay in character and put corrections in [brackets] after your line.'],
+['questions','Reading questions','Reading questions: after any text, ask 3 simple questions about it in Japanese for me to answer in Japanese.']
+];
+let psel=new Set(store.get('prac',['scenarios']));
+function renderPrac(){$('prac').innerHTML=PRACTICE.map(([k,l])=>`<label><input type="checkbox" data-p="${k}" ${psel.has(k)?'checked':''}> ${esc(l)}</label>`).join('')}
+function buildPrompt(list,hasGram){
+  const tasks=PRACTICE.filter(([k])=>psel.has(k)).map(([,,t])=>t);
+  const conj=hasGram?'conjugations of allowed verbs and adjectives, but only using grammar on the list':'basic conjugations of allowed verbs and adjectives';
+  const taskText=tasks.length?(tasks.length>1?'Do these one at a time, in order. Wait for me to say "next" before moving on.\n':'')+tasks.map((t,i)=>`${tasks.length>1?(i+1)+'. ':''}${t}`).join('\n'):'Ask me what kind of practice I want.';
+  return `You're writing Japanese practice material for me. I'm a beginner.
+
+RULES
+1. Use only the vocabulary${hasGram?' and grammar':''} in the ALLOWED LIST below.
+2. Exceptions: particles, だ/です and their forms, numbers, people's names, and ${conj}.
+3. If a word you need isn't on the list, rephrase. Never sneak it in.
+4. Natural Japanese only. Short sentences. No furigana, no romaji.
+5. Don't translate unless I ask.
+
+CHECK BEFORE ANSWERING
+If you can run code: tokenize your text and compare each word against the list.
+If you can't: go through it word by word yourself.
+Rewrite until nothing is off-list. Then, under the text, write "Off-list: none", or list any word you couldn't avoid.
+
+PRACTICE
+${taskText}
+
+ALLOWED LIST
+${list}`;
+}
+function renderPos(){
+  $('pos').innerHTML=POS.map(([k,l])=>`<label><input type="checkbox" data-k="${k}" ${sel.has(k)?'checked':''}> ${l}</label>`).join('');
+}
+function num(id,max){const v=parseInt($(id).value,10);return isNaN(v)?0:Math.max(0,Math.min(max,v))}
+
+function compute(){
+  const ka=num('ka',1500),wk=num('wk',60);
+  store.set('ka',ka);store.set('wk',wk);store.set('pos',[...sel]);
+  const seen=new Set();allowed=[];
+  for(const r of DATA){
+    const [w,,,k,l,p]=r;
+    if(!((k&&k<=ka)||(l&&l<=wk)))continue;
+    if(seen.has(w))continue;seen.add(w);
+    if(sel.has(p))allowed.push(r);
+  }
+  $('count').textContent=allowed.length;
+  const s=$('seal');s.classList.add('pop');setTimeout(()=>s.classList.remove('pop'),200);
+  const by={};for(const r of allowed)(by[r[5]]=by[r[5]]||[]).push(r[0]);
+  const groups=POS.filter(([k])=>by[k]);
+  $('groups').innerHTML=groups.length?groups.map(([k,l])=>`<div class="group"><h3>${esc(l)} <em>${by[k].length}</em></h3><div class="words">${by[k].map(w=>`<span>${esc(w)}</span>`).join('')}</div></div>`).join(''):'<p class="empty">No words match. Raise a number or tick more types.</p>';
+  const gl=gramList();
+  $('gcount').textContent=`${gl.length} checked`;
+  const head=`Allowed vocabulary (Kaishi 1–${ka} + WaniKani levels 1–${wk}), ${allowed.length} words.`+(gl.length?' Use only these words and these grammar points (in Tae Kim order).':' Use only these words.');
+  const listText=head+'\n\n'+groups.map(([k,l])=>`${l.toUpperCase()}: ${by[k].join(' ')}`).join('\n\n')+(gl.length?`\n\nGRAMMAR: ${gl.join(' / ')}`:'');
+  $('outList').textContent=listText;
+  $('out').textContent=buildPrompt(listText,gl.length>0);
+  $('pcount').textContent=`${psel.size} selected`;
+  if(!$('master').hidden)renderMaster();
+}
+
+function renderMaster(){
+  const q=$('q').value.trim().toLowerCase();
+  const only=$('onlyKnown').checked;const aset=new Set(allowed);
+  const list=DATA.filter(r=>(!only||aset.has(r))&&(!q||r[0].includes(q)||r[1].includes(q)||r[2].toLowerCase().includes(q)));
+  $('mcount').textContent=`${list.length.toLocaleString()} of ${DATA.length.toLocaleString()} words`;
+  $('tb').innerHTML=list.slice(0,shown).map(r=>`<tr><td class="w">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[5])}</td><td class="n">${r[3]||''}</td><td class="n">${r[4]||''}</td></tr>`).join('');
+  $('more').hidden=list.length<=shown;
+}
+
+function tab(which){
+  const g=which==='gen';
+  $('gen').hidden=!g;$('master').hidden=g;
+  $('t-gen').setAttribute('aria-selected',g);$('t-master').setAttribute('aria-selected',!g);
+  store.set('tab',which);
+  if(!g){shown=200;renderMaster()}
+}
+
+$('t-gen').addEventListener('click',()=>tab('gen'));
+$('t-master').addEventListener('click',()=>tab('master'));
+$('ka').addEventListener('input',compute);$('wk').addEventListener('input',compute);
+$('pos').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;e.target.checked?sel.add(k):sel.delete(k);compute()});
+document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{sel=new Set(b.dataset.preset==='nn'?['noun','na-adj']:POS.map(p=>p[0]));renderPos();compute()}));
+$('gram').addEventListener('change',e=>{const k=e.target.dataset.g;if(!k)return;e.target.checked?gsel.add(k):gsel.delete(k);store.set('gram2',[...gsel]);
+  const d=e.target.closest('details'),si=+k.split('|')[0];d.querySelector('summary em').textContent=`${GRAMMAR[si][1].filter((_,i)=>gsel.has(gkey(si,i))).length}/${GRAMMAR[si][1].length}`;compute()});
+$('q').value=store.get('q','');$('onlyKnown').checked=store.get('only',false);
+$('q').addEventListener('input',()=>{store.set('q',$('q').value);shown=200;renderMaster()});
+$('onlyKnown').addEventListener('change',()=>{store.set('only',$('onlyKnown').checked);shown=200;renderMaster()});
+$('more').addEventListener('click',()=>{shown+=300;renderMaster()});
+async function copyFrom(btn,id,label){
+  try{await navigator.clipboard.writeText($(id).textContent);btn.textContent='Copied'}
+  catch(e){$('out').closest('details').open=true;$('outList').hidden=id!=='outList';$('out').hidden=id==='outList';btn.textContent='Select the text below'}
+  setTimeout(()=>btn.textContent=label,1600);
+}
+$('copy').addEventListener('click',()=>copyFrom($('copy'),'out','Copy prompt'));
+$('copyList').addEventListener('click',()=>copyFrom($('copyList'),'outList','Copy list only'));
+$('prac').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;e.target.checked?psel.add(k):psel.delete(k);store.set('prac',[...psel]);compute()});
+
+renderPos();renderGram();renderPrac();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;compute();if(store.get('tab','gen')==='master')tab('master')}).catch(()=>{$('groups').innerHTML='<p class="empty">Couldn’t load the word list. Reload the page.</p>'});
+}
+</script>
+</body>
+</html>
