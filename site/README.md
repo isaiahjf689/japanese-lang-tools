@@ -1,5 +1,7 @@
 # Japanese Tools
 
+**Live:** https://isaiahjf689.github.io/japanese-lang-tools/
+
 A small static site (installable as a PWA) with two tools, switched with the nav bar at the top.
 
 ## Vocab list (`index.html`)
@@ -29,8 +31,8 @@ Adds WaniKani mnemonics and kanji breakdowns to an Anki deck (e.g. Kaishi 1.5k).
 
 Parts of speech in `data.json` were tagged automatically with fugashi + unidic-lite, so some may be wrong.
 
-## Deploy (Cloudflare Pages)
+## Deploy
 
-Create a Pages project from this repo with build output directory `site` and no build command. Then open the URL in Safari → Share → Add to Home Screen.
+Pushes to `main` that touch `site/` deploy automatically to GitHub Pages via `.github/workflows/pages.yml` (repo Settings → Pages → Source must be **GitHub Actions**). Open the live URL in Safari → Share → Add to Home Screen.
 
 **After changing any file, bump `VERSION` in `sw.js`** so installed copies pick up the update.
