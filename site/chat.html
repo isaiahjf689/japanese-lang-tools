@@ -115,7 +115,6 @@ rt{font-size:.5em;color:var(--mute)}
 </div></div>
 <div class="pop" id="pop" hidden role="dialog"><button id="popX" aria-label="Close">×</button><div><span class="pw" id="pw"></span><span class="pr" id="pr"></span></div><div class="pm" id="pm"></div><div class="pt" id="pt"></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -135,17 +134,33 @@ function loadLevel(){
   for(const r of DATA){if((r[3]&&r[3]<=ka)||(r[4]&&r[4]<=wk)){const w=r[0].replace(/^〜/,'');allowed.add(w);if(isKana(w))kanaAllowed.add(hira(w))}}
   $('level').innerHTML=`Kaishi ${ka} + WK ${wk} · ${allowed.size} words · ${grammar.length} grammar · <a href="./">change</a>`;
 }
+const ACACHE=new Map(),PENDING=new Set();
+function analyzed(text){
+  if(ACACHE.has(text))return ACACHE.get(text);
+  if(!PENDING.has(text)){PENDING.add(text);tokenize(text).then(t=>{ACACHE.set(text,analyzeToks(t));PENDING.delete(text);render()}).catch(()=>PENDING.delete(text))}
+  return null;
+}
 const lookup=w=>BY.get(w)||BY.get('〜'+w)||null;
 
-// ---------- tokenizer + word check ----------
-let TOK=null;
-const tokReady=new Promise((res,rej)=>{if(!window.kuromoji)return rej(new Error('Tokenizer failed to load.'));kuromoji.builder({dicPath:'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/'}).build((e,t)=>e?rej(e):res(TOK=t))});
+// ---------- tokenizer (background worker) + word check ----------
+let TOKW=null,tokSeq=0;const tokWait=new Map();
+function tokCall(cmd,text){
+  if(!TOKW){
+    if(!window.Worker)return Promise.reject(new Error('This browser cannot run the word checker.'));
+    TOKW=new Worker('tok-worker.js');
+    TOKW.onmessage=e=>{const p=tokWait.get(e.data.id);if(!p)return;tokWait.delete(e.data.id);e.data.ok?p.res(e.data.out):p.rej(new Error('Word checker failed to load: '+e.data.err))};
+    TOKW.onerror=e=>{for(const p of tokWait.values())p.rej(new Error('Word checker failed to load. Check your connection and reload.'));tokWait.clear()};
+  }
+  const id=++tokSeq;return new Promise((res,rej)=>{tokWait.set(id,{res,rej});TOKW.postMessage({id,cmd,text})});
+}
+const tokenize=t=>tokCall('tokenize',t);
+let TOK=true;const tokReady=tokCall('init');
 const FREE_VERBS=new Set(['する','いる','ある','なる','くる','いく','おく','しまう','みる']);
 const isAllowed=w=>allowed.has(w)||kanaAllowed.has(hira(w));
 const isGramTok=x=>['助詞','助動詞','記号','フィラー','感動詞'].includes(x.pos)||x.pos_detail_1==='非自立'||x.pos_detail_1==='接尾'||x.pos_detail_1==='数'||x.pos_detail_1==='固有名詞'||(x.pos==='動詞'&&FREE_VERBS.has(x.basic_form));
 const tokOk=x=>isGramTok(x)||isAllowed(x.basic_form!=='*'?x.basic_form:x.surface_form)||isAllowed(x.surface_form);
-function analyze(text){
-  const t=TOK.tokenize(text),groups=[];let off=0;
+function analyzeToks(t){
+  const groups=[];let off=0;
   for(let i=0;i<t.length;){
     let g=null;
     for(let j=Math.min(t.length,i+4);j>i+1;j--){
@@ -237,8 +252,8 @@ const START='(Start our conversation with a short greeting and a simple question
 
 function splitReply(t){const i=t.search(/^\s*-{3,}\s*$/m);return i<0?{jp:t.trim(),notes:''}:{jp:t.slice(0,i).trim(),notes:t.slice(i).replace(/^\s*-{3,}\s*/,'').trim()}}
 function renderJP(text,mid){
-  if(!TOK)return esc(text);
-  const mode=$('furi').value;const{groups}=analyze(text);
+  const a=analyzed(text);if(!a)return esc(text).replace(/\n/g,'<br>');
+  const mode=$('furi').value;const{groups}=a;
   return groups.map((g,i)=>{
     const furi=hasKanji(g.surface)&&g.reading!==hira(g.surface)&&(mode==='all'||(mode==='unknown'&&g.kind==='off'));
     const inner=furi?`<ruby>${esc(g.surface)}<rt>${esc(g.reading)}</rt></ruby>`:esc(g.surface);
@@ -252,7 +267,7 @@ function render(){
     if(m.hidden)return;
     if(m.role==='user'){html+=`<div class="msg me"><div class="bub"><div class="jp" lang="ja">${esc(m.content)}</div></div></div>`;return}
     const{jp,notes}=splitReply(m.content);
-    const off=TOK?analyze(jp).off:0;
+    const a=analyzed(jp),off=a?a.off:0;
     html+=`<div class="msg ai"><div class="bub"><div class="jp" lang="ja">${renderJP(jp,mi)}</div>${notes?`<div class="notes">${esc(notes)}</div>`:''}<div class="mtools"><button data-say="${mi}">▶ Listen</button>${off?`<span>${off} word${off>1?'s':''} off your list</span>`:''}</div></div></div>`;
   });
   if(!h.filter(m=>!m.hidden).length)html=`<div class="empty">Say something in Japanese, or <button class="lnk" id="startBtn" style="font-size:16px">let ${esc(ROLES[role].name.toLowerCase())} start</button>.</div>`;
@@ -298,9 +313,9 @@ $('cNew').value=get('ch-new','0');$('cNew').addEventListener('change',()=>put('c
 $('thread').addEventListener('click',e=>{
   const say=e.target.closest('[data-say]');
   if(say){const m=hist()[+say.dataset.say];if(m&&'speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(splitReply(m.content).jp);u.lang='ja-JP';u.rate=0.85;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('ja'));if(v)u.voice=v;speechSynthesis.speak(u)}return}
-  const w=e.target.closest('.w');if(!w||!TOK)return;
+  const w=e.target.closest('.w');if(!w)return;
   const m=hist()[+w.dataset.m];if(!m)return;
-  const g=analyze(splitReply(m.content).jp).groups[+w.dataset.i];if(!g)return;
+  const a=analyzed(splitReply(m.content).jp);const g=a&&a.groups[+w.dataset.i];if(!g)return;
   document.querySelectorAll('.w.on').forEach(x=>x.classList.remove('on'));w.classList.add('on');
   const d=lookup(g.base)||lookup(g.surface);
   $('pw').textContent=g.base;$('pr').textContent=d?d[1]:g.reading;
