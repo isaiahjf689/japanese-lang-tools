@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1a19">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="JP Tools">
+<title>Graded Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm reading room; the story is the hero
+   IDEA: a graded-reader booklet page with a vermilion level seal
+   PICTURE: the story itself, large, with tap-to-define words
+   COLOUR and TYPE: paper white + sumi ink + vermilion; Zen Kaku Gothic New
+   LAYOUT: setup card, then the booklet page, then finish + history */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141312);--card:light-dark(#ffffff,#1d1c1a);--ink:light-dark(#1b1a19,#ece9e3);--mute:light-dark(#6b6760,#a29d94);--line:light-dark(#e4e0d8,#33312d);--red:light-dark(#d93a1f,#ff6a4d);--chip:light-dark(#f1eee8,#2a2825);--new:light-dark(#fde8e3,#4a2219);--warn:light-dark(#fff4d6,#40361a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:820px;margin:0 auto;padding:clamp(20px,4vw,40px) max(4vw,16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.05;margin:0 0 6px;font-weight:900}
+h2{font-size:20px;margin:0 0 10px}
+.sub{color:var(--mute);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1}
+.btn{font:inherit;font-weight:700;font-size:15px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;min-height:44px;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute);font-weight:500;flex:1 1 140px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:140px;resize:vertical;line-height:1.7}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.status{font-size:14px;color:var(--mute);margin-top:10px;min-height:1.4em}
+.status.err{color:var(--red)}
+.level{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-bottom:12px}
+.level b{color:var(--ink)}
+.level a{color:var(--red)}
+details.set>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+/* booklet */
+.book{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 20px 18px;margin-bottom:14px}
+.seal{position:absolute;top:14px;right:14px;width:74px;height:74px;border-radius:50%;border:3px solid var(--red);color:var(--red);display:grid;place-content:center;text-align:center;transform:rotate(-6deg);line-height:1.1}
+.seal b{font-size:22px;font-weight:900}
+.seal span{font-size:11px;font-weight:700}
+.book h2{font-size:26px;margin:0 90px 4px 0;line-height:1.2}
+.meta{color:var(--mute);font-size:13px;margin:0 90px 14px 0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tools select{width:auto;min-height:40px;padding:6px 10px;font-size:15px}
+.newtbl{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:16px}
+.newtbl th,.newtbl td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.newtbl th{font-size:12px;color:var(--mute)}
+.newtbl td:first-child{font-size:18px;white-space:nowrap}
+.text{font-size:clamp(20px,4.6vw,23px);line-height:2.25;word-break:normal;overflow-wrap:anywhere}
+.text p{margin:0 0 .7em}
+.w{border-radius:4px;cursor:pointer;padding:0 1px}
+.w.new{background:var(--new);box-shadow:inset 0 -2px 0 var(--red)}
+.w.off{background:var(--warn);box-shadow:inset 0 -2px 0 #c99a00}
+.w.on{outline:2px solid var(--red)}
+rt{font-size:.5em;color:var(--mute)}
+.pop{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(520px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.pop .pw{font-size:26px;font-weight:700}
+.pop .pr{opacity:.8;margin-left:8px}
+.pop .pm{margin-top:4px}
+.pop .pt{font-size:12px;opacity:.7;margin-top:6px}
+.pop button{position:absolute;top:6px;right:6px;background:transparent;border:0;color:inherit;font-size:22px;min-width:44px;min-height:44px;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.stat{background:var(--chip);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--mute)}
+.qs ol{padding-left:22px;margin:8px 0}
+.qs li{margin-bottom:12px;font-size:18px}
+.qs input{margin-top:6px}
+.fb{white-space:pre-wrap;background:var(--chip);border-radius:10px;padding:12px;margin-top:10px;font-size:15px}
+.rate{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hist{width:100%;border-collapse:collapse;font-size:14px}
+.hist th,.hist td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.hist th{font-size:12px;color:var(--mute)}
+.hist td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tip{background:var(--chip);border-radius:10px;padding:10px 12px;font-size:15px;margin-bottom:10px}
+[hidden]{display:none!important}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hist .hide-sm{display:none}}
+</style>
+<style id="topnav">
+.tn{position:sticky;top:0;z-index:50;display:flex;gap:6px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:#1b1a19;box-shadow:0 1px 0 rgba(0,0,0,.25);overflow-x:auto}
+.tn a{color:#ece9e3;text-decoration:none;font:600 15px/1 system-ui,-apple-system,sans-serif;padding:0 14px;min-height:40px;border-radius:999px;display:inline-flex;align-items:center;flex:none}
+.tn a[aria-current=page]{background:#d93a1f;color:#fff}
+.tn a:focus-visible{outline:3px solid #ff6a4d;outline-offset:2px}
+.upd{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:8px;background:#1b1a19;color:#ece9e3;border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.3);font:500 15px/1.3 system-ui,-apple-system,sans-serif;width:max-content;max-width:calc(100vw - 24px)}
+.upd button{font:700 14px system-ui,-apple-system,sans-serif;border:0;border-radius:10px;min-height:40px;cursor:pointer;box-shadow:none;transform:none}
+.upd .upd-r{background:#d93a1f;color:#fff;padding:0 14px}.upd .upd-x{background:transparent;color:#a29d94;font-size:20px;padding:0 10px}
+@media(prefers-reduced-motion:no-preference){.upd{animation:updin .25s ease-out}@keyframes updin{from{opacity:0;transform:translate(-50%,12px)}}}
+</style>
+</head>
+<body>
+<nav class="tn" aria-label="Tools"><a href="./">Vocab list</a><a href="reader.html" aria-current="page">Reader</a><a href="wanikanify.html">Wanikanify</a></nav>
+<div class="wrap">
+  <h1>Graded reader</h1>
+  <p class="sub">Stories built from your own word list, checked word by word.</p>
+
+  <div class="level" id="level">Loading your list…</div>
+
+  <section class="card" id="setup">
+    <div class="tabs">
+      <button class="btn" id="mGen" aria-pressed="true">Generate</button>
+      <button class="btn" id="mPaste" aria-pressed="false">Paste text</button>
+    </div>
+
+    <div id="genBox">
+      <div class="row">
+        <label class="f">Type<select id="gType"><option value="story">Short story</option><option value="dialogue">Dialogue</option><option value="diary">Diary entry</option></select></label>
+        <label class="f">Length<select id="gLen"><option value="300">Short (~300 字)</option><option value="600">Medium (~600 字)</option><option value="1000">Long (~1000 字)</option></select></label>
+        <label class="f">New words<select id="gNew"><option value="0">None</option><option value="2">Up to 2%</option><option value="5">Up to 5%</option><option value="8">Up to 8%</option></select></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="f">Topic (optional)<input id="gTopic" placeholder="e.g. a rainy day at the station"></label>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="gen">Generate story</button></div>
+      <details class="set" id="apiSet" style="margin-top:10px">
+        <summary>AI settings</summary>
+        <div class="row">
+          <label class="f">Provider<select id="prov"><option value="anthropic">Anthropic (Claude)</option><option value="openai">OpenAI / compatible</option><option value="gemini">Google Gemini</option></select></label>
+          <label class="f">Model<input id="model" autocomplete="off"></label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <label class="f">API key<input id="key" type="password" autocomplete="off" placeholder="Stored only on this device"></label>
+        </div>
+        <div class="row" style="margin-top:10px" id="baseRow">
+          <label class="f">Base URL (OpenAI-compatible)<input id="base" autocomplete="off" placeholder="https://api.openai.com/v1"></label>
+        </div>
+        <p class="note">Your key stays in this browser's storage and is only sent to the provider you pick.</p>
+      </details>
+    </div>
+
+    <div id="pasteBox" hidden>
+      <label class="f">Japanese text<textarea id="paste" placeholder="Paste a story here"></textarea></label>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="readPaste">Read this</button></div>
+    </div>
+    <div class="status" id="status" role="status"></div>
+  </section>
+
+  <article class="book" id="book" hidden>
+    <div class="seal" aria-label="Known word coverage"><b id="sealPct">–</b><span>known</span></div>
+    <h2 id="title"></h2>
+    <p class="meta" id="meta"></p>
+    <div class="tools">
+      <select id="furi" aria-label="Furigana"><option value="unknown">Furigana: new words</option><option value="all">Furigana: all</option><option value="off">Furigana: off</option></select>
+      <button class="btn" id="speak">▶ Listen</button>
+      <button class="btn" id="hl" aria-pressed="true">Highlight new</button>
+    </div>
+    <table class="newtbl" id="newTbl" hidden><thead><tr><th>New word</th><th>Reading</th><th>Meaning</th></tr></thead><tbody></tbody></table>
+    <div class="text" id="text" lang="ja"></div>
+    <div class="row"><button class="btn primary" id="finish">I finished reading</button></div>
+  </article>
+
+  <section class="card" id="after" hidden>
+    <h2>How did it go?</h2>
+    <div class="stats" id="stats"></div>
+    <div class="qs" id="qs" hidden>
+      <h2 style="font-size:17px">Comprehension</h2>
+      <ol id="qList"></ol>
+      <button class="btn" id="check">Check my answers</button>
+      <div class="fb" id="fb" hidden></div>
+    </div>
+    <p style="margin:14px 0 0;font-weight:700">Rate this story</p>
+    <div class="rate">
+      <button class="btn" data-rate="easy">Too easy</button>
+      <button class="btn" data-rate="right">Just right</button>
+      <button class="btn" data-rate="hard">Too hard</button>
+    </div>
+    <div class="status" id="rateMsg"></div>
+  </section>
+
+  <section class="card">
+    <h2>Your reading</h2>
+    <div class="tip" id="tip"></div>
+    <div class="scroll"><table class="hist"><thead><tr><th>Story</th><th class="n">Known</th><th class="n">Lookups</th><th class="n hide-sm">字/min</th><th>Rating</th></tr></thead><tbody id="histBody"></tbody></table></div>
+  </section>
+</div>
+<div class="pop" id="pop" hidden role="dialog" aria-live="polite"><button id="popX" aria-label="Close">×</button><div><span class="pw" id="pw"></span><span class="pr" id="pr"></span></div><div class="pm" id="pm"></div><div class="pt" id="pt"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const hira=s=>String(s||'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const hasKanji=s=>/[一-鿿々]/.test(s);
+const isKana=s=>/^[぀-ヿー]+$/.test(s);
+
+// ---------- word list (same settings as the Vocab page) ----------
+let DATA=[],BY=new Map(),ALL=new Set(),allowed=new Set(),kanaAllowed=new Set(),grammar=[],ka=0,wk=0;
+function loadLevel(){
+  ka=get('vl-ka',200);wk=get('vl-wk',5);
+  grammar=get('vl-gram2',[]).map(k=>{const p=k.split('|');return{name:p[1],desc:p[2]}});
+  allowed=new Set();kanaAllowed=new Set();
+  for(const r of DATA){if((r[3]&&r[3]<=ka)||(r[4]&&r[4]<=wk)){const w=r[0].replace(/^〜/,'');allowed.add(w);if(isKana(w))kanaAllowed.add(hira(w))}}
+  $('level').innerHTML=`Using <b>Kaishi ${ka} + WK ${wk}</b> · <b>${allowed.size}</b> words · <b>${grammar.length}</b> grammar points · <a href="./">change</a>`;
+}
+function lookup(w){return BY.get(w)||BY.get('〜'+w)||null}
+
+// ---------- tokenizer ----------
+let TOK=null;
+const tokReady=new Promise((res,rej)=>{
+  if(!window.kuromoji)return rej(new Error('Tokenizer failed to load. Check your connection and reload.'));
+  kuromoji.builder({dicPath:'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/'}).build((e,t)=>e?rej(e):res(TOK=t));
+});
+const FREE_VERBS=new Set(['する','いる','ある','なる','くる','いく','おく','しまう','みる']);
+const isAllowed=w=>allowed.has(w)||kanaAllowed.has(hira(w));
+const isGramTok=x=>['助詞','助動詞','記号','フィラー','感動詞'].includes(x.pos)||x.pos_detail_1==='非自立'||x.pos_detail_1==='接尾'||x.pos_detail_1==='数'||x.pos_detail_1==='固有名詞'||(x.pos==='動詞'&&FREE_VERBS.has(x.basic_form));
+const tokOk=x=>isGramTok(x)||isAllowed(x.basic_form!=='*'?x.basic_form:x.surface_form)||isAllowed(x.surface_form);
+function analyze(text,newWords){
+  const nw=new Map((newWords||[]).map(x=>[String(x.word||'').replace(/^〜/,''),x]));
+  const paras=text.replace(/\r/g,'').split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  let content=0,known=0;const unknown=new Map();
+  const out=paras.map(p=>{
+    const t=TOK.tokenize(p),groups=[];
+    for(let i=0;i<t.length;){
+      // longest dictionary match over up to 4 tokens (e.g. 日本+語 -> 日本語)
+      let g=null;
+      for(let j=Math.min(t.length,i+4);j>i+1;j--){
+        const s=t.slice(i,j).map(x=>x.surface_form).join('');
+        const sb=t.slice(i,j-1).map(x=>x.surface_form).join('')+(t[j-1].basic_form!=='*'?t[j-1].basic_form:t[j-1].surface_form);
+        const hit=ALL.has(s)?s:ALL.has(sb)?sb:nw.has(s)?s:null;
+        // only glue tokens together if that helps: skip when the pieces are already known/grammar on their own
+        if(hit&&(isAllowed(hit)||!t.slice(i,j).every(tokOk))){g={toks:t.slice(i,j),base:hit};break}
+      }
+      if(!g){const x=t[i];g={toks:[x],base:x.basic_form&&x.basic_form!=='*'?x.basic_form:x.surface_form}}
+      i+=g.toks.length;
+      const x=g.toks[0];
+      g.surface=g.toks.map(y=>y.surface_form).join('');
+      g.reading=hira(g.toks.map(y=>y.reading&&y.reading!=='*'?y.reading:y.surface_form).join(''));
+      const gram=g.toks.length===1&&isGramTok(x);
+      if(gram||!/[぀-ヿ一-鿿]/.test(g.surface)){g.kind='gram'}
+      else{
+        content++;
+        const b=g.base,s=g.surface;
+        if(isAllowed(b)||isAllowed(s)){g.kind='known';known++}
+        else{g.kind=nw.has(b)||nw.has(s)?'new':'off';g.info=nw.get(b)||nw.get(s)||null;unknown.set(b,g)}
+      }
+      groups.push(g);
+    }
+    return groups;
+  });
+  return{paras:out,content,known,unknown};
+}
+
+// ---------- AI ----------
+const DEFAULT_MODEL={anthropic:'claude-haiku-5-5',openai:'gpt-5-mini',gemini:'gemini-3.5-flash'};
+function settings(){return{prov:$('prov').value,model:$('model').value.trim()||DEFAULT_MODEL[$('prov').value],key:$('key').value.trim(),base:($('base').value.trim()||'https://api.openai.com/v1').replace(/\/+$/,'')}}
+async function ask(prompt,maxTokens=2500){
+  const s=settings();if(!s.key)throw new Error('Add your API key under AI settings first.');
+  let r,j;
+  if(s.prov==='anthropic'){
+    r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':s.key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:s.model,max_tokens:maxTokens,messages:[{role:'user',content:prompt}]})});
+    j=await r.json();if(!r.ok)throw new Error(j.error?.message||('API error '+r.status));
+    return j.content.filter(c=>c.type==='text').map(c=>c.text).join('');
+  }
+  if(s.prov==='gemini'){
+    r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.model)}:generateContent`,{method:'POST',headers:{'x-goog-api-key':s.key,'content-type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}})});
+    j=await r.json();if(!r.ok)throw new Error(j.error?.message||('API error '+r.status));
+    return (j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+  }
+  r=await fetch(s.base+'/chat/completions',{method:'POST',headers:{authorization:'Bearer '+s.key,'content-type':'application/json'},body:JSON.stringify({model:s.model,messages:[{role:'user',content:prompt}]})});
+  j=await r.json();if(!r.ok)throw new Error(j.error?.message||('API error '+r.status));
+  return j.choices?.[0]?.message?.content||'';
+}
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('The AI did not return a story. Try again.');return JSON.parse(t.slice(a,b+1))}
+
+function storyPrompt(fix){
+  const type=$('gType').value,len=+$('gLen').value,pct=+$('gNew').value,topic=$('gTopic').value.trim();
+  const list=[...allowed].join(' ');
+  const gram=grammar.length?grammar.map(g=>g.name).join(' / '):'は が を に で の と も か ね よ, だ/です and their forms, basic verb and adjective forms';
+  const kind={story:'a short story',dialogue:'a dialogue between two people (put each line on its own line, starting with the speaker name and a colon)',diary:'a diary entry'}[type];
+  return `Write ${kind} in Japanese for a beginner learner, about ${len} characters long${topic?`, about: ${topic}`:''}.
+
+RULES
+1. Use only words from ALLOWED WORDS, plus particles and numbers and people's names.
+2. Grammar: use only these grammar points and particles: ${gram}. Nothing else, even common particles.
+3. ${pct?`You may use new words not on the list, but at most ${pct}% of the words in the text. List every one in "new_words". New words are vocabulary only, never grammar.`:'Do not use any word that is not on the list. Rephrase instead.'}
+4. Natural Japanese a native would write: short sentences, particles used with their real nuance (contrastive は, focus が, よ/ね stance). No furigana, no romaji.
+5. Give it a simple plot or point so it's enjoyable, not a list of sentences.
+6. Write 3 short comprehension questions in Japanese using the same words and grammar, each with a short English answer.
+${fix?`\nYOUR LAST VERSION USED THESE WORDS THAT ARE NOT ALLOWED: ${fix.join('、')}\nRewrite it without them (or, only if new words are allowed and you stay under the limit, list them in new_words).\n`:''}
+Reply with ONLY this JSON, no other text:
+{"title":"Japanese title","text":"the Japanese text, paragraphs separated by \\n","new_words":[{"word":"","reading":"","meaning":""}],"questions":[{"q":"","a":""}]}
+
+ALLOWED WORDS
+${list}`;
+}
+
+// ---------- reading state ----------
+let story=null,res=null,startT=0,lookups=new Set(),openTok=null,finished=false;
+function status(msg,err){$('status').textContent=msg;$('status').className='status'+(err?' err':'')}
+
+async function generate(){
+  const btn=$('gen');btn.disabled=true;
+  try{
+    status('Loading the tokenizer…');await tokReady;
+    const pct=+$('gNew').value;let fix=null,best=null;
+    for(let attempt=1;attempt<=3;attempt++){
+      status(attempt===1?'Writing your story…':`Fixing ${fix.length} off-list word${fix.length>1?'s':''} (try ${attempt} of 3)…`);
+      const s=parseJSON(await ask(storyPrompt(fix)));
+      s.text=String(s.text||'');s.new_words=Array.isArray(s.new_words)?s.new_words.filter(x=>x&&x.word):[];
+      const r=analyze(s.text,s.new_words);
+      const off=[...r.unknown.values()].filter(g=>g.kind==='off').map(g=>g.base);
+      const newPct=r.content?100*(r.content-r.known)/r.content:0;
+      const score=off.length*10+Math.max(0,newPct-pct);
+      if(!best||score<best.score)best={s,r,score};
+      if(!off.length&&newPct<=pct+0.5)break;
+      fix=[...new Set(off)];if(!fix.length)fix=[...r.unknown.keys()];
+    }
+    show(best.s,best.r);
+    const offLeft=[...best.r.unknown.values()].filter(g=>g.kind==='off').length;
+    status(offLeft?`Done. ${offLeft} word${offLeft>1?'s':''} slipped through anyway; they're highlighted in yellow.`:'Done. Every word is on your list'+(best.s.new_words.length?' or in the new-words table.':'.'));
+  }catch(e){console.error(e);status(e.message||String(e),true)}
+  btn.disabled=false;
+}
+async function readPasted(){
+  const t=$('paste').value.trim();if(!t)return status('Paste some Japanese first.',true);
+  try{status('Loading the tokenizer…');await tokReady;show({title:'Pasted text',text:t,new_words:[],questions:[]},analyze(t,[]));status('')}
+  catch(e){status(e.message||String(e),true)}
+}
+
+function show(s,r){
+  story=s;res=r;lookups=new Set();finished=false;startT=Date.now();
+  $('book').hidden=false;$('after').hidden=true;$('fb').hidden=true;$('rateMsg').textContent='';
+  $('title').textContent=s.title||'Story';
+  const pct=r.content?Math.round(100*r.known/r.content):100;
+  $('sealPct').textContent=pct+'%';
+  const chars=s.text.replace(/\s/g,'').length;
+  $('meta').textContent=`${chars} characters · ${r.content} words · ${r.unknown.size} not on your list`;
+  const tb=$('newTbl').querySelector('tbody');
+  tb.innerHTML=s.new_words.map(w=>`<tr><td>${esc(w.word)}</td><td>${esc(w.reading)}</td><td>${esc(w.meaning)}</td></tr>`).join('');
+  $('newTbl').hidden=!s.new_words.length;
+  renderText();
+  $('book').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function renderText(){
+  const mode=$('furi').value,hl=$('hl').getAttribute('aria-pressed')==='true';
+  let id=0;
+  $('text').innerHTML=res.paras.map(p=>'<p>'+p.map(g=>{
+    const i=id++;g.id=i;
+    const furi=hasKanji(g.surface)&&g.reading!==hira(g.surface)&&(mode==='all'||(mode==='unknown'&&g.kind!=='known'&&g.kind!=='gram'));
+    const inner=furi?`<ruby>${esc(g.surface)}<rt>${esc(g.reading)}</rt></ruby>`:esc(g.surface);
+    if(g.kind==='gram')return `<span class="w" data-i="${i}">${inner}</span>`;
+    const cls=hl&&(g.kind==='new'||g.kind==='off')?' '+g.kind:'';
+    return `<span class="w${cls}" data-i="${i}" role="button" tabindex="0">${inner}</span>`;
+  }).join('')+'</p>').join('');
+}
+function groupById(i){for(const p of res.paras)for(const g of p)if(g.id===i)return g;return null}
+function openWord(el){
+  const g=groupById(+el.dataset.i);if(!g)return;
+  document.querySelectorAll('.w.on').forEach(x=>x.classList.remove('on'));el.classList.add('on');
+  const d=lookup(g.base)||lookup(g.surface);
+  const info=g.info;
+  $('pw').textContent=g.base;
+  $('pr').textContent=d?d[1]:(info?.reading||g.reading);
+  $('pm').textContent=d?d[2]:info?info.meaning:(g.kind==='gram'?'Grammar / particle':'Not in your word data');
+  const tags=[];
+  if(d&&d[3])tags.push('Kaishi #'+d[3]);if(d&&d[4])tags.push('WK '+d[4]);
+  tags.push({known:'On your list',new:'New word',off:'Not on your list',gram:'Grammar'}[g.kind]);
+  $('pt').textContent=tags.join(' · ');
+  $('pop').hidden=false;
+  if(g.kind!=='gram'&&!finished)lookups.add(g.base);
+}
+$('text').addEventListener('click',e=>{const el=e.target.closest('.w');if(el)openWord(el)});
+$('text').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.w')){e.preventDefault();openWord(e.target.closest('.w'))}});
+$('popX').addEventListener('click',()=>{$('pop').hidden=true;document.querySelectorAll('.w.on').forEach(x=>x.classList.remove('on'))});
+$('furi').addEventListener('change',()=>{put('rd-furi',$('furi').value);if(res)renderText()});
+$('hl').addEventListener('click',()=>{const on=$('hl').getAttribute('aria-pressed')!=='true';$('hl').setAttribute('aria-pressed',on);if(res)renderText()});
+
+// ---------- audio ----------
+let speaking=false;
+$('speak').addEventListener('click',()=>{
+  if(!('speechSynthesis' in window))return status('Your browser has no text-to-speech.',true);
+  if(speaking){speechSynthesis.cancel();speaking=false;$('speak').textContent='▶ Listen';return}
+  const u=new SpeechSynthesisUtterance(story.text);u.lang='ja-JP';u.rate=0.85;
+  const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('ja'));if(v)u.voice=v;
+  u.onend=u.onerror=()=>{speaking=false;$('speak').textContent='▶ Listen'};
+  speechSynthesis.speak(u);speaking=true;$('speak').textContent='■ Stop';
+});
+
+// ---------- finish, questions, rating ----------
+let lastStats=null;
+$('finish').addEventListener('click',()=>{
+  if(!res)return;finished=true;
+  const secs=Math.max(1,Math.round((Date.now()-startT)/1000));
+  const chars=story.text.replace(/\s/g,'').length;
+  const cpm=Math.round(chars/(secs/60));
+  const pct=res.content?Math.round(100*res.known/res.content):100;
+  lastStats={title:story.title||'Story',date:new Date().toISOString().slice(0,10),pct,lookups:lookups.size,secs,cpm,chars,ka,wk};
+  $('stats').innerHTML=[[pct+'%','known words'],[lookups.size,'lookups'],[Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0'),'reading time'],[cpm,'characters / min']].map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  const qs=Array.isArray(story.questions)?story.questions.filter(q=>q&&q.q):[];
+  $('qs').hidden=!qs.length;
+  $('qList').innerHTML=qs.map((q,i)=>`<li lang="ja">${esc(q.q)}<input data-q="${i}" placeholder="Your answer (Japanese or English)"></li>`).join('');
+  $('after').hidden=false;$('after').scrollIntoView({behavior:'smooth',block:'start'});
+  if(speaking){speechSynthesis.cancel();speaking=false;$('speak').textContent='▶ Listen'}
+});
+$('check').addEventListener('click',async()=>{
+  const qs=story.questions.filter(q=>q&&q.q);
+  const ans=[...document.querySelectorAll('#qList input')].map(i=>i.value.trim());
+  const fb=$('fb');fb.hidden=false;
+  if(!$('key').value.trim()){fb.textContent=qs.map((q,i)=>`${i+1}. ${q.q}\nYou: ${ans[i]||'(blank)'}\nExpected: ${q.a}`).join('\n\n');return}
+  fb.textContent='Checking…';$('check').disabled=true;
+  try{
+    fb.textContent=await ask(`You are grading a beginner Japanese learner's answers to comprehension questions about this text. Be brief and encouraging but honest. For each question say correct / partly / wrong, and one short line why. If they answered in Japanese, also flag any unnatural Japanese, especially particles. Plain text, no markdown.
+
+TEXT:
+${story.text}
+
+${qs.map((q,i)=>`Q${i+1}: ${q.q}\nExpected: ${q.a}\nLearner: ${ans[i]||'(blank)'}`).join('\n\n')}`,800);
+  }catch(e){fb.textContent=e.message||String(e)}
+  $('check').disabled=false;
+});
+document.querySelectorAll('[data-rate]').forEach(b=>b.addEventListener('click',()=>{
+  if(!lastStats)return;
+  const h=get('rd-hist',[]);h.unshift({...lastStats,rating:b.dataset.rate});put('rd-hist',h.slice(0,100));
+  lastStats=null;$('rateMsg').textContent='Saved.';renderHist();
+}));
+
+function renderHist(){
+  const h=get('rd-hist',[]);
+  const label={easy:'Too easy',right:'Just right',hard:'Too hard'};
+  $('histBody').innerHTML=h.length?h.slice(0,15).map(x=>`<tr><td>${esc(x.title)}<br><span class="note" style="margin:0">${esc(x.date)} · Kaishi ${esc(x.ka)} + WK ${esc(x.wk)}</span></td><td class="n">${esc(x.pct)}%</td><td class="n">${esc(x.lookups)}</td><td class="n hide-sm">${esc(x.cpm)}</td><td>${esc(label[x.rating]||'')}</td></tr>`).join(''):'<tr><td colspan="5" class="note">No stories rated yet.</td></tr>';
+  const last=h.slice(0,3);let tip='Read a few stories and rate them. Tips on when to level up show up here.';
+  if(last.length===3){
+    const easy=last.filter(x=>x.rating==='easy').length,hard=last.filter(x=>x.rating==='hard').length,avgL=last.reduce((a,x)=>a+x.lookups,0)/3;
+    if(easy>=2&&avgL<3)tip='Your last stories were easy with almost no lookups. Time to level up: raise your Kaishi count, or allow 5% new words.';
+    else if(hard>=2||avgL>12)tip='Your last stories were a struggle. Try a shorter length, turn new words off, or stay at this level a bit longer.';
+    else tip='You\'re at a good level. Keep reading at this difficulty.';
+  }
+  $('tip').textContent=tip;
+}
+
+// ---------- settings persistence ----------
+function syncProv(){$('baseRow').hidden=$('prov').value!=='openai';$('model').placeholder=DEFAULT_MODEL[$('prov').value]}
+$('prov').value=get('rd-prov','anthropic');$('model').value=get('rd-model-'+$('prov').value,'');$('key').value=get('rd-key-'+$('prov').value,'');$('base').value=get('rd-base','');syncProv();
+$('prov').addEventListener('change',()=>{put('rd-prov',$('prov').value);$('model').value=get('rd-model-'+$('prov').value,'');$('key').value=get('rd-key-'+$('prov').value,'');syncProv()});
+$('model').addEventListener('change',()=>put('rd-model-'+$('prov').value,$('model').value.trim()));
+$('key').addEventListener('change',()=>put('rd-key-'+$('prov').value,$('key').value.trim()));
+$('base').addEventListener('change',()=>put('rd-base',$('base').value.trim()));
+for(const [id,k] of [['gType','rd-type'],['gLen','rd-len'],['gNew','rd-new'],['gTopic','rd-topic']]){const v=get(k,null);if(v!=null)$(id).value=v;$(id).addEventListener('change',()=>put(k,$(id).value))}
+$('furi').value=get('rd-furi','unknown');
+if(!get('rd-key-'+$('prov').value,''))$('apiSet').open=true;
+function mode(m){const g=m==='gen';$('mGen').setAttribute('aria-pressed',g);$('mPaste').setAttribute('aria-pressed',!g);$('genBox').hidden=!g;$('pasteBox').hidden=g;put('rd-mode',m)}
+$('mGen').addEventListener('click',()=>mode('gen'));$('mPaste').addEventListener('click',()=>mode('paste'));mode(get('rd-mode','gen'));
+$('gen').addEventListener('click',generate);$('readPaste').addEventListener('click',readPasted);
+renderHist();
+
+fetch('data.json').then(r=>r.json()).then(d=>{
+  DATA=d;for(const r of d){const w=r[0].replace(/^〜/,'');ALL.add(w);if(!BY.has(w))BY.set(w,r)}
+  loadLevel();
+}).catch(()=>{$('level').textContent='Could not load the word list. Reload the page.'});
+window.addEventListener('focus',()=>{if(DATA.length)loadLevel()});
+tokReady.catch(e=>status(e.message||String(e),true));
+
+window.__reader={analyze,storyPrompt,loadLevel,show,ready:tokReady};
+}
+</script>
+<script>if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let shown=false;
+navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||shown)return;shown=true;
+const t=document.createElement('div');t.className='upd';t.setAttribute('role','status');
+t.innerHTML='<span>App updated to the latest version.</span><button type="button" class="upd-r">Reload</button><button type="button" class="upd-x" aria-label="Dismiss">×</button>';
+t.querySelector('.upd-r').onclick=()=>location.reload();t.querySelector('.upd-x').onclick=()=>t.remove();document.body.append(t);});
+navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+const check=()=>{if(document.visibilityState==='visible'&&navigator.onLine!==false)reg.update().catch(()=>{})};
+setInterval(check,60000);document.addEventListener('visibilitychange',check);window.addEventListener('focus',check);window.addEventListener('online',check);
+}).catch(()=>{});}</script>
+</body>
+</html>
