@@ -555,6 +555,6 @@ $("q").oninput = filter;
 $("prev").onclick = () => { page--; render(); };
 $("next").onclick = () => { page++; render(); };
 </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let r=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!r){r=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});}</script>
 </body>
 </html>
