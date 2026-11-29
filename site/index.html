@@ -133,6 +133,9 @@ td.w{font-size:18px;white-space:nowrap}
       <div class="bar"><h2>Practice type</h2><span class="note" id="pcount" style="margin:0"></span></div>
       <div class="pos" id="prac" style="margin-top:0"></div>
       <div class="newrow">
+        <label class="newtog"><input type="checkbox" id="nuanceOn"> Explain particle nuance</label>
+      </div>
+      <div class="newrow" style="margin-top:0">
         <label class="newtog"><input type="checkbox" id="newOn"> Allow new words</label>
         <label class="newpct" id="newPctWrap">up to <input type="number" id="newPct" min="1" max="20" step="1" value="2" inputmode="numeric"> % of the text</label>
       </div>
@@ -249,6 +252,10 @@ const PRACTICE=[
 ['questions','Reading questions','Reading questions: after any text, ask 3 simple questions about it in Japanese for me to answer in Japanese.']
 ];
 let psel=new Set(store.get('prac',['scenarios']));
+function nuanceBlock(){return $('nuanceOn')&&$('nuanceOn').checked?`
+
+PARTICLE NUANCE
+After I answer each item (never before, so you don't give it away), add a short "Nuance" note for any particle doing more than its basic job: contrastive は, exhaustive が, も, よ/ね, a dropped particle, and so on. Say what it adds and whether my answer caught it. When you correct my Japanese, flag particles that are grammatical but sound unnatural or say something I didn't mean, and show the natural version.`:''}
 function newOpt(){if(!$('newOn').checked)return 0;const v=parseInt($('newPct').value,10);return isNaN(v)?2:Math.max(1,Math.min(20,v))}
 function renderNew(){$('newPctWrap').classList.toggle('off',!$('newOn').checked);$('newPct').disabled=!$('newOn').checked}
 function renderPrac(){$('prac').innerHTML=PRACTICE.map(([k,l])=>`<label><input type="checkbox" data-p="${k}" ${psel.has(k)?'checked':''}> ${esc(l)}</label>`).join('')}
@@ -275,6 +282,7 @@ ${rule2}
 ${rule3}
 4. Natural Japanese only. Short sentences. No furigana, no romaji.
 5. Don't translate unless I ask.
+6. Use particles the way a native speaker would, nuance included: は for topic and contrast, が for focus and new information, も replacing は/が/を, よ vs ね for stance, and dropping particles where casual speech normally does. Every line should mean exactly what a native would mean by it.${nuanceBlock()}
 
 ${check}
 
@@ -352,6 +360,8 @@ $('copyList').addEventListener('click',()=>copyFrom($('copyList'),'outList','Cop
 $('prac').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;e.target.checked?psel.add(k):psel.delete(k);store.set('prac',[...psel]);compute()});
 
 renderPos();renderGram();renderPrac();
+$('nuanceOn').checked=store.get('nuanceOn',true);
+$('nuanceOn').addEventListener('change',()=>{store.set('nuanceOn',$('nuanceOn').checked);compute()});
 $('newOn').checked=store.get('newOn',false);$('newPct').value=store.get('newPct',2);renderNew();
 $('newOn').addEventListener('change',()=>{store.set('newOn',$('newOn').checked);renderNew();compute()});
 $('newPct').addEventListener('input',()=>{store.set('newPct',newOpt()||parseInt($('newPct').value,10)||2);compute()});
