@@ -1,6 +1,6 @@
 // Bump VERSION whenever you change any file here so installed copies pick up the update.
-const VERSION = 'jptools-v16';
-const FILES = ['./', 'index.html', 'reader.html', 'chat.html', 'wanikanify.html', 'data.json', 'manifest.webmanifest',
+const VERSION = 'jptools-v17';
+const FILES = ['./', 'index.html', 'reader.html', 'chat.html', 'tok-worker.js', 'vendor/kuromoji.js', 'wanikanify.html', 'data.json', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 // Third-party hosts whose files are safe to cache (libraries and fonts). Everything else,
 // including the WaniKani API, always goes straight to the network and is never stored.
@@ -27,6 +27,11 @@ self.addEventListener('fetch', e => {
     if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
     return res;
   };
+  // Big files that never change (tokenizer + its 18 MB dictionary): cache first.
+  if (own && /\/(dict|vendor)\//.test(url.pathname)) {
+    e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(save)));
+    return;
+  }
   if (own) {
     e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(save).catch(() =>
       caches.match(e.request, { ignoreSearch: true }).then(hit => hit ||
