@@ -362,7 +362,10 @@ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||shown)
 const t=document.createElement('div');t.className='upd';t.setAttribute('role','status');
 t.innerHTML='<span>App updated to the latest version.</span><button type="button" class="upd-r">Reload</button><button type="button" class="upd-x" aria-label="Dismiss">×</button>';
 t.querySelector('.upd-r').onclick=()=>location.reload();t.querySelector('.upd-x').onclick=()=>t.remove();document.body.append(t);});
-navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});}
+navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+const check=()=>{if(document.visibilityState==='visible'&&navigator.onLine!==false)reg.update().catch(()=>{})};
+setInterval(check,60000);document.addEventListener('visibilitychange',check);window.addEventListener('focus',check);window.addEventListener('online',check);
+}).catch(()=>{});}
 fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;compute();if(store.get('tab','gen')==='master')tab('master')}).catch(()=>{$('groups').innerHTML='<p class="empty">Couldn’t load the word list. Reload the page.</p>'});
 }
 </script>
