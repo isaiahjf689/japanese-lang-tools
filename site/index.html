@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="JP Tools">
-<title>Allowed Vocab List</title>
+<title>Settings</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -68,6 +68,11 @@ td.w{font-size:18px;white-space:nowrap}
 .newpct{display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
 .newpct input{width:4.5em;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
 .newpct.off{opacity:.45}
+.ai{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:22px}
+.ai h2,.sech{font-size:20px;margin:0 0 10px}
+.airow{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.airow label.f{flex:1 1 220px}
+.airow input,.airow select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
 .copyrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .alist{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .alist>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 16px;min-height:52px}
@@ -103,10 +108,22 @@ td.w{font-size:18px;white-space:nowrap}
 </style>
 </head>
 <body>
-<nav class="tn" aria-label="Tools"><a href="./" aria-current="page">Vocab list</a><a href="reader.html">Reader</a><a href="chat.html">Chat</a><a href="wanikanify.html">Wanikanify</a></nav>
+<nav class="tn" aria-label="Tools"><a href="reader.html">Reader</a><a href="chat.html">Chat</a><a href="./" aria-current="page">Settings</a></nav>
 <div class="wrap">
-  <h1>Allowed vocab list</h1>
-  <p class="sub">Kaishi 1.5k + WaniKani, combined. Enter what you know and copy the list into any AI chat.</p>
+  <h1>Settings</h1>
+  <p class="sub">Your AI key and your level. The Reader and Chat use everything set here.</p>
+
+  <section class="ai" id="ai">
+    <h2>AI provider</h2>
+    <div class="airow">
+      <label class="f">Provider<select id="prov"><option value="anthropic">Anthropic (Claude)</option><option value="openai">OpenAI / compatible</option><option value="gemini">Google Gemini</option></select></label>
+      <label class="f">API key<input id="key" type="password" autocomplete="off" placeholder="Paste your key"></label>
+    </div>
+    <div class="airow" id="baseRow"><label class="f">Base URL (OpenAI-compatible)<input id="base" autocomplete="off" placeholder="https://api.openai.com/v1"></label></div>
+    <p class="note" id="keyNote" style="margin-top:8px"></p>
+  </section>
+
+  <h2 class="sech">Your level</h2>
 
   <div class="tabs" role="tablist">
     <button role="tab" id="t-gen" aria-selected="true">Generator</button>
@@ -184,7 +201,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const $=id=>document.getElementById(id);
 let DATA=[],sel=new Set(POS.map(p=>p[0])),allowed=[],shown=200;
 
-const store={get(k,d){try{const v=localStorage.getItem('vl-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('vl-'+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem('vl-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('vl-'+k,JSON.stringify(v))}catch(e){}},raw(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},rawSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 $('ka').value=store.get('ka',200);$('wk').value=store.get('wk',5);
 sel=new Set(store.get('pos',POS.map(p=>p[0])));
 
@@ -360,6 +377,13 @@ $('copyList').addEventListener('click',()=>copyFrom($('copyList'),'outList','Cop
 $('prac').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;e.target.checked?psel.add(k):psel.delete(k);store.set('prac',[...psel]);compute()});
 
 renderPos();renderGram();renderPrac();
+// ---------- AI provider + key (shared with Reader and Chat) ----------
+const syncAI=()=>{const p=$('prov').value;$('baseRow').hidden=p!=='openai';$('key').value=store.raw('rd-key-'+p,'');
+  $('keyNote').innerHTML=($('key').value?'Key saved on this device. ':'No key yet. ')+({anthropic:'Get one at <a href="https://console.anthropic.com" style="color:var(--red)">console.anthropic.com</a> (API keys are billed separately from a Claude subscription).',openai:'Get one at <a href="https://platform.openai.com" style="color:var(--red)">platform.openai.com</a>.',gemini:'Get one at <a href="https://aistudio.google.com" style="color:var(--red)">aistudio.google.com</a>.'})[p]+' It stays in this browser and is only sent to that provider.'};
+$('prov').value=store.raw('rd-prov','anthropic');$('base').value=store.raw('rd-base','');syncAI();
+$('prov').addEventListener('change',()=>{store.rawSet('rd-prov',$('prov').value);syncAI()});
+$('key').addEventListener('change',()=>{store.rawSet('rd-key-'+$('prov').value,$('key').value.trim());syncAI()});
+$('base').addEventListener('change',()=>store.rawSet('rd-base',$('base').value.trim()));
 $('nuanceOn').checked=store.get('nuanceOn',true);
 $('nuanceOn').addEventListener('change',()=>{store.set('nuanceOn',$('nuanceOn').checked);compute()});
 $('newOn').checked=store.get('newOn',false);$('newPct').value=store.get('newPct',2);renderNew();

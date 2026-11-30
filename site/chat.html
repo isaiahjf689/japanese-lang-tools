@@ -81,7 +81,7 @@ rt{font-size:.5em;color:var(--mute)}
 </style>
 </head>
 <body>
-<nav class="tn" aria-label="Tools"><a href="./">Vocab list</a><a href="reader.html">Reader</a><a href="chat.html" aria-current="page">Chat</a><a href="wanikanify.html">Wanikanify</a></nav>
+<nav class="tn" aria-label="Tools"><a href="reader.html">Reader</a><a href="chat.html" aria-current="page">Chat</a><a href="./">Settings</a></nav>
 <header class="top">
   <h1>Chat</h1>
   <div class="roles" role="group" aria-label="Role">
@@ -105,7 +105,7 @@ rt{font-size:.5em;color:var(--mute)}
     <div class="grid">
       <label class="f">New words<select id="cNew"><option value="0">None</option><option value="2">Up to 2%</option><option value="5">Up to 5%</option></select></label>
     </div>
-    <p style="font-size:13px;color:var(--mute);margin:4px 0 0">Provider and API key are shared with the Reader page: <a href="reader.html" style="color:var(--red)">AI settings</a>. Costs shown are estimates from token counts.</p>
+    <p style="font-size:13px;color:var(--mute);margin:4px 0 0">Provider and API key are on the <a href="./" style="color:var(--red)">Settings</a> page. Costs shown are estimates from token counts.</p>
   </details>
 </header>
 <main class="thread" id="thread" aria-live="polite"></main>
@@ -188,7 +188,7 @@ const PRICE={'claude-fable-5-2':[8,40],'claude-haiku-5-5':[0.10,0.50],'claude-so
 const prov=()=>get('rd-prov','anthropic');
 const modelFor=r=>(($('m-'+r).value||'').trim())||DEF[prov()][r];
 async function chatCall(system,messages,model){
-  const p=prov(),key=get('rd-key-'+p,'');if(!key)throw new Error('Add your API key on the Reader page (AI settings) first.');
+  const p=prov(),key=get('rd-key-'+p,'');if(!key)throw new Error('Add your API key on the Settings page first.');
   let r,j;
   if(p==='anthropic'){
     const msgs=messages.map((m,i)=>({role:m.role,content:i===messages.length-1?[{type:'text',text:m.content,cache_control:{type:'ephemeral'}}]:m.content}));
