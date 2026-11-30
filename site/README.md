@@ -22,6 +22,7 @@ A graded reader built on the same word list and grammar you set on the Vocab lis
 - **Generate:** an AI writes a story, dialogue or diary entry at your level (your own API key for Anthropic, OpenAI-compatible or Gemini, stored only in your browser). The text is tokenized in the browser (kuromoji.js) and checked word by word; off-list words trigger up to two automatic rewrites.
 - **Naturalness check (on by default):** a second model (default Claude Sonnet 5.5) edits the story for native-sounding phrasing and particle nuance within your list. Its changes are re-checked word by word; any that add unknown words are undone. A collapsible panel shows each before/after with the reason.
 - **Paste:** read any Japanese text against your list.
+- **Saved stories:** every generated or pasted story is saved on the device automatically (searchable, reopenable, deletable). Reopening re-checks it against your current list, so old stories show your progress.
 - **Reading:** tap any word for reading, meaning and its Kaishi/WK position; furigana for new words, all, or off; new and off-list words highlighted; text-to-speech.
 - **After reading:** known-word %, lookups, time and characters/minute; comprehension questions (AI-graded if a key is set); rate the story too easy / just right / too hard. History and level-up tips are kept on this device.
 
