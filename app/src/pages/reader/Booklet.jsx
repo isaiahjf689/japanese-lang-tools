@@ -7,6 +7,7 @@ import { fetchTranslations } from '../../lib/reader/translations.js';
 import { libUpdate } from '../../lib/reader/library.js';
 import { speak, stopSpeaking, canSpeak } from '../../lib/speech.js';
 import FuriganaSelect, { useFurigana } from '../../components/FuriganaSelect.jsx';
+import CopyButton from '../../components/CopyButton.jsx';
 import ReviewPanel from './ReviewPanel.jsx';
 import StoryText from './StoryText.jsx';
 
@@ -63,7 +64,8 @@ const Booklet = forwardRef(function Booklet({ reading, onWord, activeWord, onFin
         <FuriganaSelect />
         <button className="btn" onClick={listen}>{speaking ? '■ Stop' : '▶ Listen'}</button>
         <button className="btn" aria-pressed={highlight} onClick={() => setHighlight(!highlight)}>Highlight new</button>
-        <button className="btn" aria-pressed={showAll} onClick={toggleAll}>{loadingAll ? 'Loading…' : showAll ? 'Hide all meanings' : 'Show all meanings'}</button>
+        <CopyButton text={story.text} label="Copy story" />
+        <button className="btn" aria-pressed={showAll} onClick={toggleAll}>{loadingAll ? 'Loading…' : 'All meanings'}</button>
       </div>
       <ReviewPanel review={story.review} />
       {story.new_words.length > 0 && (

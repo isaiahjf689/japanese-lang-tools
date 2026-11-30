@@ -28,16 +28,19 @@
 .pg-reader .seal span { font-size: 11px; font-weight: 700 }
 .pg-reader .book h2 { font-size: 26px; margin: 0 90px 4px 0; line-height: 1.2 }
 .pg-reader .meta { color: var(--mute); font-size: 13px; margin: 0 90px 14px 0 }
-.pg-reader .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px }
-.pg-reader .tools select { width: auto; min-height: 40px; padding: 6px 10px; font-size: 15px }
+.pg-reader .tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px }
+.pg-reader .tools select { grid-column: 1 / -1 }
+.pg-reader .tools > * { width: 100%; min-height: 44px; padding: 6px 10px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .pg-reader .newtbl { width: 100%; border-collapse: collapse; font-size: 15px; margin-bottom: 16px }
 .pg-reader .newtbl th, .pg-reader .newtbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line) }
 .pg-reader .newtbl th { font-size: 12px; color: var(--mute) }
 .pg-reader .newtbl td:first-child { font-size: 18px; white-space: nowrap }
 .pg-reader .text { font-size: clamp(20px, 4.6vw, 23px); line-height: 2.25; word-break: normal; overflow-wrap: anywhere }
-.pg-reader .sl { margin: 0 0 .35em }
+.pg-reader .sl { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: start; margin: 0 0 .35em }
+.pg-reader .sb { display: flex; gap: 6px; padding-top: .45em }
+.pg-reader .en { grid-column: 1 / -1 }
 .pg-reader .para { margin-bottom: .9em }
-.pg-reader .trb { font: 700 13px "Zen Kaku Gothic New", system-ui, sans-serif; vertical-align: middle; margin-left: 6px; border: 1px solid var(--line); background: var(--chip); color: var(--mute); border-radius: 8px; min-width: 36px; min-height: 32px; padding: 0 6px; cursor: pointer }
+.pg-reader .trb { font: 700 13px "Zen Kaku Gothic New", system-ui, sans-serif; width: 38px; border: 1px solid var(--line); background: var(--chip); color: var(--mute); border-radius: 8px; min-height: 34px; padding: 0; cursor: pointer }
 .pg-reader .trb[aria-expanded=true] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
 .pg-reader .en { font-size: 15px; line-height: 1.5; color: var(--mute); margin: -.2em 0 .6em; font-family: system-ui, sans-serif }
 .pg-reader .rev { background: var(--chip); border-radius: 10px; padding: 2px 12px; margin-bottom: 14px; font-size: 14px }
@@ -58,7 +61,7 @@
 .pg-reader .qs input { margin-top: 6px }
 .pg-reader .fb { white-space: pre-wrap; background: var(--chip); border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 15px }
 .pg-reader .rate-h { margin: 14px 0 0; font-weight: 700 }
-.pg-reader .rate { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+.pg-reader .rate { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px }
 
 .pg-reader .lib { list-style: none; margin: 10px 0 0; padding: 0 }
 .pg-reader .lib li { display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--line); padding: 8px 0 }
@@ -75,4 +78,7 @@
 .pg-reader .hist .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
 .pg-reader .hist .note { margin: 0 }
 .pg-reader .tip { background: var(--chip); border-radius: 10px; padding: 10px 12px; font-size: 15px; margin-bottom: 10px }
+@media (max-width: 600px) {
+  .pg-reader .tools { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
 @media (max-width: 600px) { .pg-reader .stats { grid-template-columns: repeat(2, minmax(0, 1fr)) } .pg-reader .hist .hide-sm { display: none } }

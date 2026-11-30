@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ai, set, get, tool } from './setup.js';
 import { BASIC, STORY_READY } from '../helpers.js';
@@ -67,15 +67,15 @@ describe('Reader', () => {
     const c = open();
     await screen.findByText(/Using/);
     await paste(c, '今日は寒いです。本が好きです。');
-    fireEvent.click(c.container.querySelector('.trb'));
+    fireEvent.click(screen.getAllByLabelText('Show meaning')[0]);
     await screen.findByText(/to see meanings/);
 
     set('rd-key-anthropic', 'k');
     ai.reply = () => tool({ translations: ['It is cold today.', 'I like books.'] });
-    fireEvent.click(c.container.querySelectorAll('.trb')[1]);
+    fireEvent.click(screen.getAllByLabelText('Show meaning')[1]);
     await screen.findByText('I like books.');
     expect(screen.queryByText('It is cold today.')).toBeNull(); // only the tapped line
-    fireEvent.click(screen.getByText('Show all meanings'));
+    fireEvent.click(screen.getByText('All meanings'));
     await screen.findByText('It is cold today.');
     expect(ai.calls).toHaveLength(1);
     expect(get('rd-lib')[0].trans).toEqual(['It is cold today.', 'I like books.']);
@@ -106,6 +106,21 @@ describe('Reader', () => {
     expect(del.textContent).toBe('Delete?');
     fireEvent.click(del);
     expect(get('rd-lib')).toEqual([]);
+  });
+
+  it('copies one sentence or the whole story', async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const c = open();
+    await screen.findByText(/Using/);
+    await paste(c, '今日は寒いです。本が好きです。');
+    const second = screen.getAllByLabelText('Copy sentence')[1];
+    fireEvent.click(second);
+    await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('本が好きです。'));
+    await waitFor(() => expect(second.textContent).toBe('✓'));
+    fireEvent.click(screen.getByText('Copy story'));
+    await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('今日は寒いです。本が好きです。'));
+    await screen.findByText('Copied');
   });
 
   it('shows a clear error without a key', async () => {
