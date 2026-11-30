@@ -264,6 +264,7 @@ const GRULES=[ // label shown to you/AI, grammar names that cover it (any one is
   ['か (question)',['か','Question-phrase + か']],['ね',['ね']],['よ',['よ']],['から',['から']],['ので',['ので']],['のに',['のに']],
   ['けど',['けど・だけど']],['し',['し〜し']],['たり',['たり〜たりする']],['って',['って']],['ば',['ば']],['でも (even/any)',['でも']],
 ];
+GRULES.push(['missing particle',[]]); // never allowed in stories
 const GR=new Map(GRULES);
 function knownGrammar(){return new Set((grammar||[]).map(g=>typeof g==='string'?g:g.name))}
 function gramNeed(t,i){
@@ -301,10 +302,14 @@ function gramNeed(t,i){
 function gramViolations(t){
   const K=knownGrammar(),out=new Map();if(!K.size)return out;
   t.forEach((x,i)=>{const l=gramNeed(t,i);if(l&&!GR.get(l).some(n=>K.has(n)))out.set(x,l)});
+  // a plain noun right before a verb or adjective with no particle (本見る, 学校行く): broken without one
+  t.forEach((x,i)=>{const n=t[i+1];if(!n||out.has(x))return;
+    if(x.pos==='名詞'&&['一般','代名詞','固有名詞'].includes(x.pos_detail_1)&&((n.pos==='動詞'&&n.pos_detail_1==='自立')||(n.pos==='形容詞'&&n.pos_detail_1==='自立')||(n.pos==='名詞'&&n.pos_detail_1==='形容動詞語幹')))out.set(x,'missing particle')});
   return out;
 }
-function forbiddenGrammar(){const K=knownGrammar();if(!K.size)return [];return GRULES.filter(([l,any])=>!any.some(n=>K.has(n))).map(([l])=>l)}
+function forbiddenGrammar(){const K=knownGrammar();if(!K.size)return [];return GRULES.filter(([l,any])=>any.length&&!any.some(n=>K.has(n))).map(([l])=>l)}
 
+const noSpaces=t=>t.replace(/([\u3040-\u30ff\u4e00-\u9fff々ー、。「」『』！？])[ \u3000]+(?=[\u3040-\u30ff\u4e00-\u9fff々ー「」『』])/g,'$1');
 async function analyze(text,newWords){
   const nw=new Map((newWords||[]).map(x=>[String(x.word||'').replace(/^〜/,''),x]));
   const paras=text.replace(/\r/g,'').split(/\n+/).map(s=>s.trim()).filter(Boolean);
@@ -374,7 +379,7 @@ RULES
 1. Keep the same story, meaning and paragraph breaks. Only change sentences that need it. If the text is already natural, change nothing.
 2. Use only words from ALLOWED WORDS${newWords.length?' plus these new words: '+newWords.map(w=>w.word).join('、'):''}, plus particles, numbers and names. If the natural fix needs a word that isn't allowed, keep the sentence or rephrase it with allowed words.
 3. Use only this grammar: ${gram}.${forbiddenGrammar().length?` Never use: ${forbiddenGrammar().join(' / ')}.`:''} Never add grammar the text doesn't already use unless it's on that list.
-4. No furigana, no romaji, no English in the text.
+4. No furigana, no romaji, no English in the text. Never leave out a particle a sentence needs (like を before an object, as in 本を読む) just because that particle isn't allowed: rewrite the sentence so it doesn't need it, or cut it. Write normal Japanese with no spaces between words.
 
 TEXT
 ${text}
@@ -387,7 +392,7 @@ async function applyReview(st,res0,rv){
   const offSet=r=>new Set([...[...r.unknown.values()].filter(g=>g.kind==='off').map(g=>g.base),...[...(r.gramOff||new Map()).keys()].map(l=>'§'+l)]);
   const before=offSet(res0);
   let changes=(Array.isArray(rv.changes)?rv.changes:[]).filter(c=>c&&c.original&&c.revised&&c.original!==c.revised);
-  let text=typeof rv.text==='string'&&rv.text.trim()?rv.text:st.text;
+  let text=noSpaces(typeof rv.text==='string'&&rv.text.trim()?rv.text:st.text);
   // if the full text doesn't match the change list, rebuild it from the changes
   if(changes.length&&!changes.every(c=>text.includes(c.revised))){text=st.text;for(const c of changes)text=text.split(c.original).join(c.revised)}
   let r=await analyze(text,st.new_words),added=[...offSet(r)].filter(w=>!before.has(w)),reverted=0;
@@ -464,9 +469,9 @@ function repairPrompt(prev,bad,pct,badG){
   const gram=grammar.length?grammar.map(g=>g.name).join(' / '):'は が を に で の と も か ね よ, だ/です and their forms, basic verb and adjective forms';
   return `You are fixing a short Japanese text for a beginner. It used words the learner does not know.
 
-${bad.length?`WORDS TO REMOVE: ${bad.join('、')}\n`:''}${(badG||[]).length?`GRAMMAR TO REMOVE (not learned yet): ${badG.join(' / ')}\n`:''}${forbiddenGrammar().length?`Never use: ${forbiddenGrammar().join(' / ')}. If that rules out verbs, use nouns, adjectives and だ/です only.\n`:''}
+${bad.length?`WORDS TO REMOVE: ${bad.join('、')}\n`:''}${(badG||[]).filter(l=>l!=='missing particle').length?`GRAMMAR TO REMOVE (not learned yet): ${badG.filter(l=>l!=='missing particle').join(' / ')}\n`:''}${(badG||[]).includes('missing particle')?'BROKEN SENTENCES: some sentences drop a required particle (e.g. 本見る). Rewrite those sentences so they are complete and natural with allowed grammar only, or cut them.\n':''}${forbiddenGrammar().length?`Never use: ${forbiddenGrammar().join(' / ')}. If that rules out verbs, use nouns, adjectives and だ/です only.\n`:''}
 
-Edit the text minimally: rewrite only the sentences containing those words or grammar, using only ALLOWED WORDS (plus particles, numbers and names) and only this grammar: ${gram}. Keep everything else exactly the same. If a sentence can't be saved with allowed words, change what happens in it or drop it, as long as the story still makes sense.
+Edit the text minimally: rewrite only the sentences containing those words or grammar, using only ALLOWED WORDS (plus particles, numbers and names) and only this grammar: ${gram}. Keep everything else exactly the same. If a sentence can't be saved with allowed words, change what happens in it or drop it, as long as the story still makes sense. Never leave out a particle a sentence needs (like を before an object, as in 本を読む) just because that particle isn't allowed: rewrite the sentence so it doesn't need it, or cut it. Write normal Japanese with no spaces between words.
 ${pct?`The learner allows up to ${pct}% new words; list any you keep in new_words.`:'Do not keep or add any word that is not allowed. new_words must be an empty list.'}
 Keep the title and questions unless they contain removed words.
 
@@ -491,9 +496,10 @@ RULES
 1. Use only words from ALLOWED WORDS, plus particles and numbers and people's names.
 2. Grammar: use only these grammar points and particles: ${gram}. Nothing else, even common particles.${forbiddenGrammar().length?`\n   NOT LEARNED YET, DO NOT USE AT ALL: ${forbiddenGrammar().join(' / ')}. If that rules out verbs, write with nouns, adjectives and だ/です only.`:''}
 3. ${pct?`You may use new words not on the list, but at most ${pct}% of the words in the text. List every one in "new_words". New words are vocabulary only, never grammar.`:'Do not use any word that is not on the list, not even with an explanation. Rephrase instead. new_words must be an empty list.'}
-4. Natural Japanese a native would write: short sentences, particles used with their real nuance (contrastive は, focus が, よ/ね stance). No furigana, no romaji.
-5. Give it a simple plot or point so it's enjoyable, not a list of sentences.
-6. Write 3 short comprehension questions in Japanese using the same words and grammar, each with a short English answer.
+4. Never leave out a particle a sentence needs (like を before an object, as in 本を読む) just because that particle isn't allowed: rewrite the sentence so it doesn't need it, or cut it. Write normal Japanese with no spaces between words.
+5. Natural Japanese a native would write: short sentences, particles used with their real nuance (contrastive は, focus が, よ/ね stance). No furigana, no romaji.
+6. Give it a simple plot or point so it's enjoyable, not a list of sentences.
+7. Write 3 short comprehension questions in Japanese using the same words and grammar, each with a short English answer.
 ${fix?`\nYOUR LAST VERSION USED THESE WORDS THAT ARE NOT ALLOWED: ${fix.join('、')}\nRewrite it without them (or, only if new words are allowed and you stay under the limit, list them in new_words).\n`:''}
 Return a Japanese title, the text (paragraphs or dialogue lines separated by line breaks), every new word you used with its reading and meaning (empty list if none), and the 3 questions with short English answers.
 
@@ -519,7 +525,7 @@ async function generate(){
       catch(e){if(/API|key|declined|room/i.test(e.message))throw e;status('That reply came back garbled, asking again…');s=await ask(prompt,6000,STORY_SCHEMA,fixer)}
       if(!s||typeof s.text!=='string'||!s.text.trim())throw new Error('The AI returned an empty story. Try again.');
       s.questions=Array.isArray(s.questions)?s.questions:[];
-      s.text=String(s.text||'');s.new_words=pct&&Array.isArray(s.new_words)?s.new_words.filter(x=>x&&x.word):[];  // new words off: no excuses
+      s.text=noSpaces(String(s.text||''));s.new_words=pct&&Array.isArray(s.new_words)?s.new_words.filter(x=>x&&x.word):[];  // new words off: no excuses
       const r=await analyze(s.text,s.new_words);
       const off=[...r.unknown.values()].filter(g=>g.kind==='off').map(g=>g.base),badG=[...r.gramOff.keys()];
       const newPct=r.content?100*(r.content-r.known)/r.content:0;
