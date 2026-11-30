@@ -5,8 +5,9 @@ export const TRANS_SCHEMA = {
   properties: { translations: { type: 'array', items: { type: 'string' }, description: 'One natural English translation per numbered sentence, same order and count.' } },
 };
 
+/** sents: strings, or { text, context } where context says who is speaking (fills in dropped subjects). */
 export const translatePrompt = (sents) =>
-  `Translate each numbered Japanese sentence into natural, simple English for a beginner learner. Keep the meaning faithful (including nuance from particles like よ/ね or contrastive は) but don't over-explain. Return exactly ${sents.length} translations in order.\n\n${sents.map((x, i) => `${i + 1}. ${x}`).join('\n')}`;
+  `Translate each numbered Japanese sentence into natural, simple English for a beginner learner. Keep the meaning faithful (including nuance from particles like よ/ね or contrastive は) but don't over-explain. Where a context is given, use it to fill in who a dropped subject or topic is. Return exactly ${sents.length} translations in order.\n\n${sents.map((x, i) => (typeof x === 'string' ? `${i + 1}. ${x}` : `${i + 1}. ${x.text}${x.context ? `  (context: ${x.context})` : ''}`)).join('\n')}`;
 
 export const gradePrompt = (text, qs, answers) =>
   `You are grading a beginner Japanese learner's answers to comprehension questions about this text. Be brief and encouraging but honest. For each question say correct / partly / wrong, and one short line why. If they answered in Japanese, also flag any unnatural Japanese, especially particles. Plain text, no markdown.

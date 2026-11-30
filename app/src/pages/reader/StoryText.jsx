@@ -5,7 +5,7 @@ import CopyButton from '../../components/CopyButton.jsx';
 import NoteEditor from './NoteEditor.jsx';
 import { splitSentences } from '../../lib/sentences.js';
 
-export default function StoryText({ paras, furi, highlight, activeWord, onWord, trans, showAll, loadTrans, notes, onNote, onAsk }) {
+export default function StoryText({ paras, contexts = [], furi, highlight, activeWord, onWord, trans, showAll, loadTrans, notes, onNote, onAsk }) {
   const [open, setOpen] = useState(() => new Set());
   const [editing, setEditing] = useState(null);
   const [loading, setLoading] = useState(null);
@@ -25,6 +25,7 @@ export default function StoryText({ paras, furi, highlight, activeWord, onWord, 
     <div className="text" lang="ja">
       {paras.map((p, pi) => (
         <div className="para" key={pi}>
+          {contexts[pi] && <div className="ctx" lang="en">{contexts[pi]}</div>}
           {splitSentences(p).map((sent) => {
             const i = k++, shown = trans && (showAll || open.has(i)), note = notes[i];
             const text = sent.map((g) => g.surface).join('');
@@ -47,7 +48,7 @@ export default function StoryText({ paras, furi, highlight, activeWord, onWord, 
                     note={note} label="Note on this sentence"
                     onSave={(n) => { onNote(i, n); setEditing(null); }}
                     onDelete={() => { onNote(i, null); setEditing(null); }}
-                    onAsk={(n) => onAsk(n, text, i)}
+                    onAsk={(n) => onAsk(n, text, i, contexts[pi])}
                     onClose={() => setEditing(null)}
                   />
                 )}

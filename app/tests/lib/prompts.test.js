@@ -15,6 +15,14 @@ describe('reader prompts', () => {
     expect(p).toContain('FOCUS: the learner just started on "です" (To be, is (polite)). Use it naturally in about half of the sentences.');
     expect(p).toContain('questions must be an empty list.');
     expect(p).toContain('NOT LEARNED YET, DO NOT USE AT ALL:');
+    expect(p).toMatch(/contexts: for each sentence.*never translate/);
+  });
+
+  it('stories get no context lines; repairs keep them in sync', () => {
+    expect(storyPrompt(level, { type: 'story', len: 300, pct: 0, topic: '' })).toContain('contexts must be an empty list.');
+    const p = repairPrompt(level, { title: 'T', text: 'a\nb', questions: [], contexts: ['(You, to a friend)', '(A shop clerk)'] }, { badWords: ['x'], pct: 0 });
+    expect(p).toContain('CONTEXTS (one per line):\n(You, to a friend)\n(A shop clerk)');
+    expect(p).toContain('return contexts with one line per sentence');
   });
 
   it('story mode with new words and a topic', () => {
