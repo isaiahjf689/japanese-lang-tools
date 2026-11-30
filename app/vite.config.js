@@ -4,6 +4,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+// One id per build. The app compares its own id with dist/version.json to know a newer deploy is live.
+const BUILD_ID = (process.env.GITHUB_SHA || '').slice(0, 10) || Date.now().toString(36);
+
 // Fills sw.js with this build's files and a version hash, so installed copies update on every deploy.
 function serviceWorkerManifest() {
   let outDir;
@@ -24,6 +27,7 @@ function serviceWorkerManifest() {
         .replace("'__VERSION__'", JSON.stringify('jptools-' + version))
         .replace("['__FILES__']", JSON.stringify(files));
       writeFileSync(path, src);
+      writeFileSync(join(outDir, 'version.json'), JSON.stringify({ version: BUILD_ID }));
     },
   };
 }
@@ -31,6 +35,7 @@ function serviceWorkerManifest() {
 export default defineConfig({
   base: './',
   plugins: [react(), serviceWorkerManifest()],
+  define: { __APP_VERSION__: JSON.stringify(process.env.VITEST ? 'test-build' : BUILD_ID) },
   test: {
     environment: 'jsdom',
     testTimeout: 60_000,

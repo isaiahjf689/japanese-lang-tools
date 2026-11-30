@@ -23,6 +23,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   const own = url.origin === self.location.origin;
   if (e.request.method !== 'GET' || !(own || CACHE_HOSTS.includes(url.hostname))) return;
+  if (own && url.pathname.endsWith('/version.json')) return; // update check: always straight to the network
   const save = res => {
     if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
     return res;

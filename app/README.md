@@ -53,6 +53,6 @@ npm run build     # → dist/
 
 ## Deploy
 
-Pushes to `main` that touch `app/` run the tests, build, and deploy `dist/` to GitHub Pages (`.github/workflows/pages.yml`). Pull requests run the tests and build only. The service worker's version and file list are filled in at build time, so installed copies update on their own; there's nothing to bump.
+Pushes to `main` that touch `app/` run the tests, build, and deploy `dist/` to GitHub Pages (`.github/workflows/pages.yml`). Pull requests run the tests and build only. The service worker's version and file list are filled in at build time, and each build writes `version.json`. The app compares it with its own build id on launch, on return and every minute, and shows the update banner when they differ. There's nothing to bump.
 
 `reader.html` and `chat.html` still exist as redirects for old bookmarks and home-screen installs.
