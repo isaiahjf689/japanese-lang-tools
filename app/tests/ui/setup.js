@@ -1,6 +1,6 @@
 // Browser shims for page tests: a Worker that runs kuromoji in-process, data.json from disk, and an AI fetch hook.
-import { afterEach, beforeEach, vi } from 'vitest';
-import { cleanup } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, vi } from 'vitest';
+import { cleanup, configure } from '@testing-library/react';
 import { rows, getTokenizer } from '../helpers.js';
 
 class TokWorker {
@@ -13,6 +13,10 @@ class TokWorker {
     });
   }
 }
+
+// Load the 18 MB dictionary once up front, and give UI waits room on slow CI machines.
+beforeAll(() => getTokenizer());
+configure({ asyncUtilTimeout: 10_000 });
 
 /** Set per test: (url, body) => json reply for AI calls. */
 export const ai = { reply: null, calls: [] };
