@@ -2,7 +2,7 @@
   "name": "Japanese Tools",
   "short_name": "JP Tools",
   "description": "Graded reader and chat practice at your Japanese level",
-  "start_url": "reader.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fbfaf7",

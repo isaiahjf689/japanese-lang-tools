@@ -1,0 +1,30 @@
+// Bottom sheet with a tapped word's reading, meaning and where it sits in Kaishi / WaniKani.
+const KIND = { known: 'On your list', new: 'New word', off: 'Not on your list', gram: 'Grammar' };
+
+export function wordInfo(g, lookup) {
+  const d = lookup(g.base) || lookup(g.surface);
+  const tags = [];
+  if (d?.[3]) tags.push('Kaishi #' + d[3]);
+  if (d?.[4]) tags.push('WK ' + d[4]);
+  tags.push(KIND[g.kind]);
+  if (g.gx) tags.push('Grammar you haven’t checked: ' + g.gx.join(', '));
+  return {
+    word: g.base,
+    reading: d ? d[1] : g.info?.reading || g.reading,
+    meaning: d ? d[2] : g.info ? g.info.meaning : g.kind === 'gram' ? 'Grammar / particle' : 'Not in your word data',
+    tags: tags.join(' · '),
+  };
+}
+
+export default function WordPopup({ group, lookup, onClose }) {
+  if (!group) return null;
+  const w = wordInfo(group, lookup);
+  return (
+    <div className="pop" role="dialog" aria-live="polite">
+      <button aria-label="Close" onClick={onClose}>×</button>
+      <div><span className="pw">{w.word}</span><span className="pr">{w.reading}</span></div>
+      <div className="pm">{w.meaning}</div>
+      <div className="pt">{w.tags}</div>
+    </div>
+  );
+}

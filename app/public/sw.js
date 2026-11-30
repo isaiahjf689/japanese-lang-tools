@@ -1,9 +1,9 @@
-// Bump VERSION whenever you change any file here so installed copies pick up the update.
-const VERSION = 'jptools-v29';
-const FILES = ['./', 'index.html', 'reader.html', 'chat.html', 'tok-worker.js', 'vendor/kuromoji.js', 'data.json', 'manifest.webmanifest',
-  'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
-// Third-party hosts whose files are safe to cache (libraries and fonts). Everything else,
-// including the WaniKani API, always goes straight to the network and is never stored.
+// VERSION and FILES are filled in at build time (vite.config.js) from the hashed build output,
+// so every deploy is a new version and installed copies update on their own.
+const VERSION = '__VERSION__';
+const FILES = ['__FILES__'];
+// Third-party hosts whose files are safe to cache (fonts). Everything else, including AI API calls,
+// always goes straight to the network and is never stored.
 const CACHE_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
@@ -18,7 +18,7 @@ self.addEventListener('activate', e => {
 
 // Site files: network first (so updates show up right away), cache as offline fallback.
 // Libraries and fonts: cache first (they never change at a pinned URL).
-// Everything else, including the WaniKani API, is left alone and never stored.
+// Everything else, including AI API calls, is left alone and never stored.
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   const own = url.origin === self.location.origin;
