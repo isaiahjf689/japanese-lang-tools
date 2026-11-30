@@ -92,6 +92,14 @@ rt{font-size:.5em;color:var(--mute)}
 .rev>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
 .rev ol{margin:0 0 10px;padding-left:20px}.rev li{margin-bottom:10px}
 .rev .o{text-decoration:line-through;color:var(--mute)}.rev .n{font-size:17px}.rev .why{color:var(--mute)}
+.lib{list-style:none;margin:0;padding:0}
+.lib li{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.lib li:first-child{border-top:0}
+.lib .open{flex:1;text-align:left;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;min-height:44px;padding:4px 0}
+.lib .open b{display:block;font-size:17px}
+.lib .open span{font-size:13px;color:var(--mute)}
+.lib .del{background:none;border:0;color:var(--mute);font-size:22px;min-width:44px;min-height:44px;cursor:pointer}
+.lib .empty{color:var(--mute);font-size:14px;border:0}
 [hidden]{display:none!important}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hist .hide-sm{display:none}}
 </style>
@@ -187,6 +195,13 @@ rt{font-size:.5em;color:var(--mute)}
       <button class="btn" data-rate="hard">Too hard</button>
     </div>
     <div class="status" id="rateMsg"></div>
+  </section>
+
+  <section class="card" id="libCard">
+    <h2>Saved stories <span class="note" id="libCount" style="font-weight:400"></span></h2>
+    <input type="search" id="libQ" placeholder="Search saved stories" style="margin-bottom:10px">
+    <ul class="lib" id="lib"></ul>
+    <button class="btn" id="libMore" hidden>Show more</button>
   </section>
 
   <section class="card">
@@ -431,7 +446,7 @@ async function generate(){
         best.s.text=out.text;best.r=out.res;best.s.review={changes:out.changes,reverted:out.reverted||0,dropped:!!out.dropped};
       }catch(e){console.error(e);best.s.review={error:e.message||String(e)}}
     }
-    show(best.s,best.r);
+    show(best.s,best.r,libSave(best.s,'ai'));
     const offLeft=[...best.r.unknown.values()].filter(g=>g.kind==='off').length;
     status(offLeft?`Done. ${offLeft} word${offLeft>1?'s':''} slipped through anyway; they're highlighted in yellow.`:'Done. Every word is on your list'+(best.s.new_words.length?' or in the new-words table.':'.'));
   }catch(e){console.error(e);status(e.message||String(e),true)}
@@ -439,12 +454,44 @@ async function generate(){
 }
 async function readPasted(){
   const t=$('paste').value.trim();if(!t)return status('Paste some Japanese first.',true);
-  try{status('Loading the word checker (first time takes a moment)…');await tokReady;show({title:'Pasted text',text:t,new_words:[],questions:[]},await analyze(t,[]));status('')}
+  try{status('Loading the word checker (first time takes a moment)…');await tokReady;{const st={title:t.replace(/\s+/g,'').slice(0,14)+(t.replace(/\s+/g,'').length>14?'…':''),text:t,new_words:[],questions:[]};show(st,await analyze(t,[]),libSave(st,'paste'))};status('')}
   catch(e){status(e.message||String(e),true)}
 }
 
-function show(s,r){
-  story=s;res=r;lookups=new Set();finished=false;startT=Date.now();
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+// ---------- saved stories (this device only) ----------
+const LIB_KEY='rd-lib',LIB_MAX=300;let libShown=20;
+const libGet=()=>get(LIB_KEY,[]);
+function libSave(st,source){
+  const lib=libGet();
+  const item={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:today(),source,
+    title:st.title||'Story',text:st.text,new_words:st.new_words||[],questions:st.questions||[],review:st.review||null,ka,wk};
+  lib.unshift(item);
+  // localStorage is ~5 MB: drop the oldest stories if it ever fills up
+  for(let keep=Math.min(lib.length,LIB_MAX);keep>0;keep=Math.floor(keep*0.8)){try{localStorage.setItem(LIB_KEY,JSON.stringify(lib.slice(0,keep)));break}catch(e){}}
+  renderLib();return item.id;
+}
+function renderLib(){
+  const q=$('libQ').value.trim().toLowerCase(),lib=libGet(),rated=new Map(get('rd-hist',[]).filter(h=>h.id).map(h=>[h.id,h.rating]));
+  const list=q?lib.filter(x=>(x.title+' '+x.text).toLowerCase().includes(q)):lib;
+  const label={easy:'too easy',right:'just right',hard:'too hard'};
+  $('libCount').textContent=lib.length?`· ${lib.length}`:'';
+  $('lib').innerHTML=list.length?list.slice(0,libShown).map(x=>`<li><button class="open" data-id="${esc(x.id)}"><b lang="ja">${esc(x.title)}</b><span>${esc(x.date)} · ${x.text.replace(/\s/g,'').length}字 · Kaishi ${esc(x.ka)} + WK ${esc(x.wk)}${x.source==='paste'?' · pasted':''}${rated.get(x.id)?' · '+label[rated.get(x.id)]:''}</span></button><button class="del" data-del="${esc(x.id)}" aria-label="Delete ${esc(x.title)}">×</button></li>`).join(''):`<li class="empty">${q?'No matches.':'Stories you generate or paste are saved here automatically.'}</li>`;
+  $('libMore').hidden=list.length<=libShown;
+}
+$('lib').addEventListener('click',async e=>{
+  const del=e.target.closest('[data-del]');
+  if(del){const id=del.dataset.del;if(del.dataset.sure!=='1'){del.dataset.sure='1';del.textContent='Delete?';del.style.fontSize='13px';setTimeout(()=>{if(del.isConnected){del.dataset.sure='';del.textContent='×';del.style.fontSize=''}},3000);return}
+    put(LIB_KEY,libGet().filter(x=>x.id!==id));renderLib();return}
+  const op=e.target.closest('[data-id]');if(!op)return;
+  const x=libGet().find(y=>y.id===op.dataset.id);if(!x)return;
+  try{status('Opening saved story…');await tokReady;show({...x},await analyze(x.text,x.new_words),x.id);status('')}catch(err){status(err.message||String(err),true)}
+});
+$('libQ').addEventListener('input',()=>{libShown=20;renderLib()});
+$('libMore').addEventListener('click',()=>{libShown+=20;renderLib()});
+
+function show(s,r,libId){
+  story=s;story.libId=libId||null;res=r;lookups=new Set();finished=false;startT=Date.now();
   $('book').hidden=false;$('after').hidden=true;$('fb').hidden=true;$('rateMsg').textContent='';
   $('title').textContent=s.title||'Story';
   const pct=r.content?Math.round(100*r.known/r.content):100;
@@ -520,7 +567,7 @@ $('finish').addEventListener('click',()=>{
   const chars=story.text.replace(/\s/g,'').length;
   const cpm=Math.round(chars/(secs/60));
   const pct=res.content?Math.round(100*res.known/res.content):100;
-  lastStats={title:story.title||'Story',date:new Date().toISOString().slice(0,10),pct,lookups:lookups.size,secs,cpm,chars,ka,wk};
+  lastStats={id:story.libId,title:story.title||'Story',date:today(),pct,lookups:lookups.size,secs,cpm,chars,ka,wk};
   $('stats').innerHTML=[[pct+'%','known words'],[lookups.size,'lookups'],[Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0'),'reading time'],[cpm,'characters / min']].map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
   const qs=Array.isArray(story.questions)?story.questions.filter(q=>q&&q.q):[];
   $('qs').hidden=!qs.length;
@@ -547,7 +594,7 @@ ${qs.map((q,i)=>`Q${i+1}: ${q.q}\nExpected: ${q.a}\nLearner: ${ans[i]||'(blank)'
 document.querySelectorAll('[data-rate]').forEach(b=>b.addEventListener('click',()=>{
   if(!lastStats)return;
   const h=get('rd-hist',[]);h.unshift({...lastStats,rating:b.dataset.rate});put('rd-hist',h.slice(0,100));
-  lastStats=null;$('rateMsg').textContent='Saved.';renderHist();
+  lastStats=null;$('rateMsg').textContent='Saved.';renderHist();renderLib();
 }));
 
 function renderHist(){
@@ -603,7 +650,7 @@ if(!get('rd-key-'+$('prov').value,''))$('apiSet').open=true;
 function mode(m){const g=m==='gen';$('mGen').setAttribute('aria-pressed',g);$('mPaste').setAttribute('aria-pressed',!g);$('genBox').hidden=!g;$('pasteBox').hidden=g;put('rd-mode',m)}
 $('mGen').addEventListener('click',()=>mode('gen'));$('mPaste').addEventListener('click',()=>mode('paste'));mode(get('rd-mode','gen'));
 $('gen').addEventListener('click',generate);$('readPaste').addEventListener('click',readPasted);
-renderHist();
+renderHist();renderLib();
 
 fetch('data.json').then(r=>r.json()).then(d=>{
   DATA=d;for(const r of d){const w=r[0].replace(/^〜/,'');ALL.add(w);if(!BY.has(w))BY.set(w,r)}
