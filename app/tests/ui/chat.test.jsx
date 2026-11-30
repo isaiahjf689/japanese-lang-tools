@@ -5,7 +5,7 @@ import { BASIC } from '../helpers.js';
 import App from '../../src/App.jsx';
 
 const open = () => { location.hash = '#chat'; return render(<App />); };
-const ready = () => screen.findByText(/Kaishi 200/);
+const ready = () => screen.findByText(/words · \d+ grammar ·/);
 
 describe('Chat', () => {
   it('sends a message, checks the reply word by word and tracks cost', async () => {

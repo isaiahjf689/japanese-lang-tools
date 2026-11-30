@@ -25,8 +25,8 @@ export function ask(prompt, { job = 'writer', model, schema = null, maxTokens = 
 }
 
 /** Multi-turn chat. Returns { text, usage, model }. */
-export async function chatCall(job, system, messages) {
+export async function chatCall(job, system, messages, { maxTokens } = {}) {
   const s = settingsFor(job);
-  const r = await PROVIDER[s.prov].chat(s, { system, messages });
+  const r = await PROVIDER[s.prov].chat(s, { system, messages, maxTokens });
   return { ...r, model: s.model };
 }

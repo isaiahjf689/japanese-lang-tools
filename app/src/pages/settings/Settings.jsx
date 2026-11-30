@@ -9,7 +9,7 @@ import AllowedList from './AllowedList.jsx';
 import GrammarChecklist from './GrammarChecklist.jsx';
 import MasterList from './MasterList.jsx';
 
-export default function Settings({ data, error }) {
+export default function Settings({ data, error, active = true }) {
   const [ka, setKa] = useStored('vl-ka', 200);
   const [wk, setWk] = useStored('vl-wk', 5);
   const [pos, setPos] = useStored('vl-pos', POS.map(([k]) => k));
@@ -24,7 +24,7 @@ export default function Settings({ data, error }) {
   const prompt = practicePrompt({ list, hasGram: grammar.length > 0, ...opts });
 
   return (
-    <div className="wrap pg-settings">
+    <div className="wrap pg-settings" hidden={!active}>
       <h1>Settings</h1>
       <p className="sub">Your AI key and your level. The Reader and Chat use everything set here.</p>
       <AiProvider />

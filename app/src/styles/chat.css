@@ -39,3 +39,6 @@
 .pg-chat .pop .pw { font-size: 24px }
 @media (max-width: 600px) { .pg-chat .grid { grid-template-columns: 1fr } }
 .pg-chat .nowrap { white-space: nowrap }
+.pg-chat .ask-label { font-size: 12px; font-weight: 700; opacity: .85; text-transform: uppercase; letter-spacing: .04em }
+.pg-chat .ask { white-space: pre-wrap; font-size: 16px; line-height: 1.6 }
+.pg-chat .en-reply { white-space: pre-wrap; font-size: 16px; line-height: 1.6 }

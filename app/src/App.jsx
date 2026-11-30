@@ -7,17 +7,21 @@ import Reader from './pages/reader/Reader.jsx';
 import Chat from './pages/chat/Chat.jsx';
 import Settings from './pages/settings/Settings.jsx';
 
-const PAGES = { reader: [Reader, 'Graded reader'], chat: [Chat, 'Chat'], settings: [Settings, 'Settings'] };
+const TITLES = { reader: 'Graded reader', chat: 'Chat', settings: 'Settings' };
 
+// All pages stay mounted and inactive ones are hidden, so switching tabs never loses
+// the open story, a half-typed message, or anything else on screen.
 export default function App() {
   const route = useRoute();
   const { data, error } = useData();
-  const [Page, title] = PAGES[route];
-  useEffect(() => { document.title = title; }, [title]);
+  useEffect(() => { document.title = TITLES[route]; }, [route]);
+  const props = { data, error };
   return (
     <div className={'app' + (route === 'chat' ? ' app-fixed' : '')}>
       <Nav route={route} />
-      <Page data={data} error={error} />
+      <Reader {...props} active={route === 'reader'} />
+      <Chat {...props} active={route === 'chat'} />
+      <Settings {...props} active={route === 'settings'} />
       <UpdateBanner />
     </div>
   );

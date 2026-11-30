@@ -4,7 +4,8 @@ import { useAnalyze, useTokenizerStatus } from '../../lib/useChecker.js';
 import { tokenizer } from '../../lib/tokenizer.js';
 import { ask, hasKey } from '../../lib/ai/index.js';
 import { generateStory, pastedStory } from '../../lib/reader/generate.js';
-import { libSave } from '../../lib/reader/library.js';
+import { libSave, libGet } from '../../lib/reader/library.js';
+import { load, save } from '../../lib/storage.js';
 import { histAdd } from '../../lib/reader/history.js';
 import { charCount, today } from '../../lib/text.js';
 import { knownPct } from '../../lib/wordcheck.js';
@@ -20,7 +21,7 @@ import History from './History.jsx';
 const LOADING = 'Loading the word checker (first time takes a moment)…';
 const scrollTo = (el) => el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-export default function Reader({ data, error }) {
+export default function Reader({ data, error, active = true }) {
   const level = useLevel(data);
   const options = useReaderOptions(level);
   const analyze = useAnalyze(data, level);
@@ -34,14 +35,38 @@ export default function Reader({ data, error }) {
   const bookRef = useRef(null), afterRef = useRef(null);
 
   useEffect(() => { if (tok.error) setStatus({ msg: tok.error, err: true }); }, [tok.error]);
-  useEffect(() => { if (reading) scrollTo(bookRef.current); }, [reading?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!reading) return;
+    if (reading.restoreY != null) window.scrollTo(0, reading.restoreY);
+    else scrollTo(bookRef.current);
+  }, [reading?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Reopen the story you were reading if the app was closed (iOS often kills it in the background).
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current || !level || !data) return;
+    restored.current = true;
+    const id = load('rd-open', null), x = id && libGet().find((y) => y.id === id);
+    if (!x) return;
+    const pos = load('rd-pos', null);
+    analyze(x.text, x.new_words).then((res) => show({ ...x }, res, x.id, pos?.id === x.id && active ? pos.y : null), () => {});
+  }, [level, data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Remember the scroll position when the app goes to the background.
+  useEffect(() => {
+    const remember = () => { if (document.visibilityState === 'hidden' && active && reading) save('rd-pos', { id: reading.libId, y: window.scrollY }); };
+    document.addEventListener('visibilitychange', remember);
+    window.addEventListener('pagehide', remember);
+    return () => { document.removeEventListener('visibilitychange', remember); window.removeEventListener('pagehide', remember); };
+  }, [active, reading]);
   useEffect(() => { if (stats) scrollTo(afterRef.current); }, [stats]);
 
-  const show = (story, res, libId) => {
+  const show = (story, res, libId, restoreY = null) => {
     session.current = { start: Date.now(), lookups: new Set(), finished: false };
     setStats(null);
     setWord(null);
-    setReading({ story, res, libId, key: Date.now() });
+    save('rd-open', libId);
+    setReading({ story, res, libId, key: Date.now(), restoreY });
   };
 
   const run = async (fn) => {
@@ -91,7 +116,7 @@ export default function Reader({ data, error }) {
   };
 
   return (
-    <div className="wrap pg-reader">
+    <div className="wrap pg-reader" hidden={!active}>
       <h1>Graded reader</h1>
       <p className="sub">Stories built from your own word list, checked word by word.</p>
       <LevelSummary level={level} error={error} />
