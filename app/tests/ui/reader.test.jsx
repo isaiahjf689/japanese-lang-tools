@@ -121,9 +121,10 @@ describe('Reader', () => {
     fireEvent.click(c.container.querySelector('.w[role=button]'));
     fireEvent.click(screen.getByLabelText('Copy 今日'));
     await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('今日'));
-    fireEvent.click(screen.getByText('Copy story'));
+    const story = screen.getByText('Copy story');
+    fireEvent.click(story);
     await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('今日は寒いです。本が好きです。'));
-    await screen.findByText('Copied');
+    await waitFor(() => expect(story.textContent).toBe('Copied'));
   });
 
   it('shows a clear error without a key', async () => {
