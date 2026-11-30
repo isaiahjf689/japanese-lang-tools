@@ -1,6 +1,7 @@
 // The story, one sentence per line, each with a 訳 button that reveals its English underneath.
 import { useState } from 'react';
 import Word from '../../components/Word.jsx';
+import CopyButton from '../../components/CopyButton.jsx';
 import { splitSentences } from '../../lib/sentences.js';
 
 export default function StoryText({ paras, furi, highlight, activeWord, onWord, trans, showAll, loadTrans }) {
@@ -26,10 +27,15 @@ export default function StoryText({ paras, furi, highlight, activeWord, onWord, 
             const i = k++, shown = trans && (showAll || open.has(i));
             return (
               <div className="sl" key={i}>
-                {sent.map((g, gi) => <Word key={gi} g={g} furi={furi} highlight={highlight} active={g === activeWord} onOpen={onWord} />)}
-                <button className="trb" aria-expanded={!!shown} aria-label="Show meaning" onClick={() => toggle(i)}>
-                  {loading === i ? '…' : '訳'}
-                </button>
+                <div className="jt">
+                  {sent.map((g, gi) => <Word key={gi} g={g} furi={furi} highlight={highlight} active={g === activeWord} onOpen={onWord} />)}
+                </div>
+                <div className="sb">
+                  <button className="trb" aria-expanded={!!shown} aria-label="Show meaning" onClick={() => toggle(i)}>
+                    {loading === i ? '…' : '訳'}
+                  </button>
+                  <CopyButton className="trb" text={sent.map((g) => g.surface).join('')} label="⧉" done="✓" failed="✕" aria-label="Copy sentence" />
+                </div>
                 {shown && <div className="en" lang="en">{trans[i] || '(no translation)'}</div>}
               </div>
             );

@@ -1,17 +1,8 @@
 // Practice types and options for the copy-paste prompt, with copy buttons.
-import { useState } from 'react';
 import { useStored } from '../../lib/storage.js';
 import NumberField from '../../components/NumberField.jsx';
+import CopyButton from '../../components/CopyButton.jsx';
 import { PRACTICE } from '../../lib/prompts/practice.js';
-
-function CopyButton({ text, label, primary, onFail }) {
-  const [shown, setShown] = useState(label);
-  const flash = (t) => { setShown(t); setTimeout(() => setShown(label), 1600); };
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(text); flash('Copied'); } catch { onFail(); flash('Select the text below'); }
-  };
-  return <button className={'btn' + (primary ? ' primary' : '')} onClick={copy}>{shown}</button>;
-}
 
 export default function PracticeCard({ prompt, list, onCopyFail }) {
   const [prac, setPrac] = useStored('vl-prac', ['scenarios']);
@@ -37,8 +28,8 @@ export default function PracticeCard({ prompt, list, onCopyFail }) {
         </label>
       </div>
       <div className="copyrow">
-        <CopyButton text={prompt} label="Copy prompt" primary onFail={() => onCopyFail('prompt')} />
-        <CopyButton text={list} label="Copy list only" onFail={() => onCopyFail('list')} />
+        <CopyButton text={prompt} label="Copy prompt" className="btn primary" failed="Select the text below" onFail={() => onCopyFail('prompt')} />
+        <CopyButton text={list} label="Copy list only" failed="Select the text below" onFail={() => onCopyFail('list')} />
       </div>
       <p className="note">The prompt includes your rules, practice types, word list and grammar. Paste it into a fresh AI chat.</p>
     </div>
