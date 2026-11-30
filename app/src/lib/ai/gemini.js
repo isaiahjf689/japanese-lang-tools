@@ -19,5 +19,5 @@ export async function chat({ key, model }, { system, messages }) {
   });
   if (!res.ok) throw apiError(res);
   const u = res.j.usageMetadata || {}, cached = u.cachedContentTokenCount || 0;
-  return { text: textOf(res.j), usage: { in: (u.promptTokenCount || 0) - cached, cr: cached, cw: 0, out: u.candidatesTokenCount || 0 } };
+  return { text: textOf(res.j), cutOff: res.j.candidates?.[0]?.finishReason === 'MAX_TOKENS', usage: { in: (u.promptTokenCount || 0) - cached, cr: cached, cw: 0, out: u.candidatesTokenCount || 0 } };
 }

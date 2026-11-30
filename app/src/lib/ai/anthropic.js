@@ -43,7 +43,7 @@ export async function complete({ key, model }, { prompt, schema = null, maxToken
 
 /** Multi-turn chat with prompt caching on the system prompt and the latest message. */
 export async function chat({ key, model }, { system, messages, maxTokens }) {
-  maxTokens = maxTokens || 700;
+  maxTokens = maxTokens || 1000;
   const msgs = messages.map((m, i) => ({
     role: m.role,
     content: i === messages.length - 1 ? [{ type: 'text', text: m.content, cache_control: { type: 'ephemeral' } }] : m.content,
@@ -55,6 +55,7 @@ export async function chat({ key, model }, { system, messages, maxTokens }) {
   const u = res.j.usage || {};
   return {
     text: (res.j.content || []).filter((c) => c.type === 'text').map((c) => c.text).join(''),
+    cutOff: res.j.stop_reason === 'max_tokens',
     usage: { in: u.input_tokens || 0, cr: u.cache_read_input_tokens || 0, cw: u.cache_creation_input_tokens || 0, out: u.output_tokens || 0 },
   };
 }

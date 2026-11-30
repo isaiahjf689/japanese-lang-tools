@@ -89,7 +89,7 @@ describe('chatCall', () => {
     expect(body.system[0].cache_control).toEqual({ type: 'ephemeral' });
     expect(body.messages[2].content[0].cache_control).toEqual({ type: 'ephemeral' });
     expect(body.messages[0].content).toBe('a');
-    expect(r).toEqual({ text: 'こんにちは', usage: { in: 10, cr: 1000, cw: 0, out: 20 }, model: 'claude-sonnet-5-5' });
+    expect(r).toEqual({ text: 'こんにちは', cutOff: false, usage: { in: 10, cr: 1000, cw: 0, out: 20 }, model: 'claude-sonnet-5-5' });
   });
 
   it('per-role model choice', () => {
