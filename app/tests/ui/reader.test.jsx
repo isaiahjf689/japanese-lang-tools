@@ -118,6 +118,9 @@ describe('Reader', () => {
     fireEvent.click(second);
     await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('本が好きです。'));
     await waitFor(() => expect(second.textContent).toBe('✓'));
+    fireEvent.click(c.container.querySelector('.w[role=button]'));
+    fireEvent.click(screen.getByLabelText('Copy 今日'));
+    await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('今日'));
     fireEvent.click(screen.getByText('Copy story'));
     await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('今日は寒いです。本が好きです。'));
     await screen.findByText('Copied');
