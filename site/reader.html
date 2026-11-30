@@ -450,11 +450,31 @@ function renderHist(){
   $('tip').textContent=tip;
 }
 
+// ---------- Claude model dropdown ----------
+const CLAUDE_MODELS=[['claude-haiku-5-5','Haiku 5.5 · cheapest'],['claude-sonnet-5-5','Sonnet 5.5 · best value'],['claude-opus-5-5','Opus 5.5 · smarter'],['claude-fable-5-2','Fable 5.2 · top tier, priciest']];
+function modelPicker(input,isClaude,def){
+  const sel=document.createElement('select');sel.setAttribute('aria-label',input.closest('label')?.firstChild?.textContent?.trim()||'Model');
+  sel.innerHTML=CLAUDE_MODELS.map(([id,l])=>`<option value="${id}">${l}</option>`).join('')+'<option value="custom">Custom…</option>';
+  input.before(sel);
+  const sync=()=>{
+    if(!isClaude()){sel.hidden=true;input.hidden=false;return}
+    const v=input.value.trim()||def();
+    const known=CLAUDE_MODELS.some(m=>m[0]===v);
+    sel.hidden=false;sel.value=known?v:'custom';input.hidden=known;
+  };
+  sel.addEventListener('change',()=>{
+    if(sel.value==='custom'){input.hidden=false;input.value='';input.focus();return}
+    input.hidden=true;input.value=sel.value;input.dispatchEvent(new Event('change'));
+  });
+  sync();return{sync};
+}
+
 // ---------- settings persistence ----------
-function syncProv(){$('baseRow').hidden=$('prov').value!=='openai';$('model').placeholder=DEFAULT_MODEL[$('prov').value]}
+let mp=null;function syncProv(){$('baseRow').hidden=$('prov').value!=='openai';$('model').placeholder=DEFAULT_MODEL[$('prov').value];if(mp)mp.sync()}
 $('prov').value=get('rd-prov','anthropic');$('model').value=get('rd-model-'+$('prov').value,'');$('key').value=get('rd-key-'+$('prov').value,'');$('base').value=get('rd-base','');syncProv();
 $('prov').addEventListener('change',()=>{put('rd-prov',$('prov').value);$('model').value=get('rd-model-'+$('prov').value,'');$('key').value=get('rd-key-'+$('prov').value,'');syncProv()});
 $('model').addEventListener('change',()=>put('rd-model-'+$('prov').value,$('model').value.trim()));
+mp=modelPicker($('model'),()=>$('prov').value==='anthropic',()=>DEFAULT_MODEL.anthropic);
 $('key').addEventListener('change',()=>put('rd-key-'+$('prov').value,$('key').value.trim()));
 $('base').addEventListener('change',()=>put('rd-base',$('base').value.trim()));
 for(const [id,k] of [['gType','rd-type'],['gLen','rd-len'],['gNew','rd-new'],['gTopic','rd-topic']]){const v=get(k,null);if(v!=null)$(id).value=v;$(id).addEventListener('change',()=>put(k,$(id).value))}

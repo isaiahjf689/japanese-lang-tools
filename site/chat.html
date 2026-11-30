@@ -184,7 +184,7 @@ function analyzeToks(t){
 // ---------- AI ----------
 const DEF={anthropic:{tutor:'claude-sonnet-5-5',friend:'claude-haiku-5-5',gf:'claude-haiku-5-5'},openai:{tutor:'gpt-5-mini',friend:'gpt-5-mini',gf:'gpt-5-mini'},gemini:{tutor:'gemini-3.5-flash',friend:'gemini-3.5-flash',gf:'gemini-3.5-flash'}};
 // USD per million tokens [input, output]; cache reads ~10% of input, cache writes ~125%
-const PRICE={'claude-haiku-5-5':[0.10,0.50],'claude-sonnet-5-5':[2,10],'claude-opus-5-5':[4,20],'claude-haiku-4-5':[1,5],'gpt-5-mini':[0.25,2]};
+const PRICE={'claude-fable-5-2':[8,40],'claude-haiku-5-5':[0.10,0.50],'claude-sonnet-5-5':[2,10],'claude-opus-5-5':[4,20],'claude-haiku-4-5':[1,5],'gpt-5-mini':[0.25,2]};
 const prov=()=>get('rd-prov','anthropic');
 const modelFor=r=>(($('m-'+r).value||'').trim())||DEF[prov()][r];
 async function chatCall(system,messages,model){
@@ -299,6 +299,25 @@ async function send(start){
   busy=false;$('send').disabled=false;render();
 }
 
+// ---------- Claude model dropdown ----------
+const CLAUDE_MODELS=[['claude-haiku-5-5','Haiku 5.5 · cheapest'],['claude-sonnet-5-5','Sonnet 5.5 · best value'],['claude-opus-5-5','Opus 5.5 · smarter'],['claude-fable-5-2','Fable 5.2 · top tier, priciest']];
+function modelPicker(input,isClaude,def){
+  const sel=document.createElement('select');sel.setAttribute('aria-label',input.closest('label')?.firstChild?.textContent?.trim()||'Model');
+  sel.innerHTML=CLAUDE_MODELS.map(([id,l])=>`<option value="${id}">${l}</option>`).join('')+'<option value="custom">Custom…</option>';
+  input.before(sel);
+  const sync=()=>{
+    if(!isClaude()){sel.hidden=true;input.hidden=false;return}
+    const v=input.value.trim()||def();
+    const known=CLAUDE_MODELS.some(m=>m[0]===v);
+    sel.hidden=false;sel.value=known?v:'custom';input.hidden=known;
+  };
+  sel.addEventListener('change',()=>{
+    if(sel.value==='custom'){input.hidden=false;input.value='';input.focus();return}
+    input.hidden=true;input.value=sel.value;input.dispatchEvent(new Event('change'));
+  });
+  sync();return{sync};
+}
+
 // ---------- UI wiring ----------
 function setRole(r){role=r;put('ch-role',r);document.querySelectorAll('.role').forEach(b=>b.setAttribute('aria-pressed',b.dataset.role===r));$('pop').hidden=true;render()}
 document.querySelectorAll('.role').forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.role)));
@@ -308,7 +327,7 @@ function autoGrow(){const t=$('input');t.style.height='auto';t.style.height=Math
 $('input').addEventListener('input',autoGrow);
 $('clear').addEventListener('click',()=>{if(busy)return;put(histKey(role),[]);put('ch-cost-'+role,0);render()});
 $('furi').value=get('rd-furi','unknown');$('furi').addEventListener('change',()=>{put('rd-furi',$('furi').value);render()});
-for(const r of ['tutor','friend','gf']){const el=$('m-'+r);el.value=get('ch-model-'+prov()+'-'+r,'');el.placeholder=DEF[prov()][r];el.addEventListener('change',()=>put('ch-model-'+prov()+'-'+r,el.value.trim()))}
+for(const r of ['tutor','friend','gf']){const el=$('m-'+r);el.value=get('ch-model-'+prov()+'-'+r,'');el.placeholder=DEF[prov()][r];el.addEventListener('change',()=>put('ch-model-'+prov()+'-'+r,el.value.trim()));modelPicker(el,()=>prov()==='anthropic',()=>DEF.anthropic[r])}
 $('cNew').value=get('ch-new','0');$('cNew').addEventListener('change',()=>put('ch-new',$('cNew').value));
 $('thread').addEventListener('click',e=>{
   const say=e.target.closest('[data-say]');
