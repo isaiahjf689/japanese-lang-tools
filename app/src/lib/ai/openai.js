@@ -19,6 +19,7 @@ export async function chat({ key, model, base }, { system, messages }) {
   const u = res.j.usage || {}, cached = u.prompt_tokens_details?.cached_tokens || 0;
   return {
     text: res.j.choices?.[0]?.message?.content || '',
+    cutOff: res.j.choices?.[0]?.finish_reason === 'length',
     usage: { in: (u.prompt_tokens || 0) - cached, cr: cached, cw: 0, out: u.completion_tokens || 0 },
   };
 }

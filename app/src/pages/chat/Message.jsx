@@ -32,7 +32,7 @@ function AiMessage({ content, data, level, furi, activeWord, onWord }) {
 
 export default function Message({ m, ...rest }) {
   if (m.role === 'user') {
-    if (m.ask) return <div className="msg me"><div className="bub"><div className="ask-label">Reading question</div><div className="ask">{m.display}</div></div></div>;
+    if (m.ask) return <div className="msg me"><div className="bub"><div className="ask-label">{m.followUp ? 'Follow-up' : 'Reading question'}</div><div className="ask">{m.display}</div></div></div>;
     return <div className="msg me"><div className="bub"><div className="jp" lang="ja">{m.content}</div></div></div>;
   }
   if (m.english) return <div className="msg ai"><div className="bub"><div className="en-reply">{m.content}</div></div></div>;

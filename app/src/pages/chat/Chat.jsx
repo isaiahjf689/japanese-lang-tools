@@ -3,7 +3,7 @@ import { load, save, useStored } from '../../lib/storage.js';
 import { useLevel } from '../../lib/level.js';
 import { chatCall } from '../../lib/ai/index.js';
 import { costOf } from '../../lib/models.js';
-import { ROLES, ROLE_IDS, systemPrompt } from '../../lib/prompts/chat.js';
+import { ROLES, ROLE_IDS, systemPrompt, FOLLOW_UP, isEnglish } from '../../lib/prompts/chat.js';
 import { histKey, costKey, getHist, setHist, addCost, clearChat, withUserTurn, toSend, formatCost } from '../../lib/chat/conversation.js';
 import LevelSummary from '../../components/LevelSummary.jsx';
 import FuriganaSelect, { useFurigana } from '../../components/FuriganaSelect.jsx';
@@ -34,17 +34,22 @@ export default function Chat({ data, error, active = true }) {
    */
   async function send(start, ask = null) {
     if (busy || !level) return;
+    const fromInput = !start && !ask;
     const text = ask ? ask.content : input.trim();
     if (!start && !text) return;
     const r = ask ? 'tutor' : role;
-    const h = withUserTurn(getHist(r), start ? null : text, ask ? { ask: true, display: ask.display } : {});
+    const prev = getHist(r);
+    // An English reply right after a reading-question answer is a follow-up: keep answering in English.
+    if (!ask && !start && prev.at(-1)?.english && isEnglish(text)) ask = { content: `${FOLLOW_UP}\n${text}`, display: text, followUp: true };
+    const h = withUserTurn(prev, start ? null : ask ? ask.content : text, ask ? { ask: true, display: ask.display, followUp: !!ask.followUp } : {});
     setHist(r, h);
-    if (!start && !ask) setInput('');
+    if (fromInput) setInput('');
     setErr('');
     setBusy(true);
     try {
       const reply = await chatCall(r, systemPrompt(level, r, +pct), toSend(h), ask ? { maxTokens: 1500 } : {});
-      setHist(r, [...getHist(r), { role: 'assistant', content: reply.text.trim() || '…', ...(ask ? { english: true } : {}) }]);
+      const content = (reply.text.trim() || '…') + (reply.cutOff ? '\n\n(…cut off: the reply hit its length limit. Ask me to continue.)' : '');
+      setHist(r, [...getHist(r), { role: 'assistant', content, ...(ask ? { english: true } : {}) }]);
       const c = costOf(reply.model, reply.usage);
       if (c != null) addCost(r, c);
     } catch (e) {
