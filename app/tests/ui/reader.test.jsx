@@ -82,7 +82,7 @@ describe('Reader', () => {
   });
 
   it('generates a story, repairs it, and saves it', async () => {
-    set('vl-gram2', BASIC); set('rd-key-anthropic', 'k'); set('rd-review', false);
+    set('vl-gram2', BASIC); set('rd-key-anthropic', 'k'); set('rd-review', false); set('rd-type', 'story');
     let n = 0;
     ai.reply = () => tool(n++ === 0
       ? { title: '朝', text: '今日は寒いです。', new_words: [], questions: [] }
@@ -98,15 +98,20 @@ describe('Reader', () => {
 
   it('sentences mode shows a context line above each sentence, used for meanings', async () => {
     set('vl-gram2', BASIC); set('rd-key-anthropic', 'k'); set('rd-review', false);
-    ai.reply = (url, body) => (body.messages[0].content.startsWith('Translate')
-      ? tool({ translations: ["I'm well every day.", 'I like books.'] })
-      : tool({ title: '練習', text: '毎日元気です。\n本が好きです。', contexts: ['(You, telling a friend how you’ve been)', '(You, talking about hobbies)'], new_words: [], questions: [] }));
+    set('rd-type', 'sentences'); set('rd-len', '300');
+    const eight = ['毎日元気です。', '本が好きです。', ...Array(6).fill('私は元気です。')];
+    ai.reply = (url, body) => {
+      const p = body.messages[0].content;
+      if (p.startsWith('Translate')) return tool({ translations: ["I'm well every day.", 'I like books.'] });
+      if (p.startsWith('These are unconnected')) return tool({ contexts: ['(You, telling a friend how you’ve been)', '(You, talking about hobbies)', ...Array(6).fill('(You)')] });
+      return tool({ title: '練習', text: eight.join('\n'), new_words: [], questions: [] });
+    };
     const c = open();
     await screen.findByText(/Using/);
     fireEvent.click(screen.getByText('Generate story'));
     await waitFor(() => expect(book(c)).toBeTruthy());
-    expect([...c.container.querySelectorAll('.ctx')].map((x) => x.textContent)).toEqual(['(You, telling a friend how you’ve been)', '(You, talking about hobbies)']);
-    expect(get('rd-lib')[0].contexts).toHaveLength(2);
+    expect([...c.container.querySelectorAll('.ctx')].map((x) => x.textContent).slice(0, 2)).toEqual(['(You, telling a friend how you’ve been)', '(You, talking about hobbies)']);
+    expect(get('rd-lib')[0].contexts).toHaveLength(8);
     fireEvent.click(screen.getAllByLabelText('Show meaning')[0]);
     await screen.findByText("I'm well every day.");
     expect(ai.calls.at(-1).body.messages[0].content).toContain('(context: (You, telling a friend how you’ve been))');
