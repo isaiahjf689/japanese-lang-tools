@@ -333,15 +333,27 @@ async function applyReview(st,res0,rv){
   return{text,res:r,changes:changes.filter(c=>!c.reverted),reverted};
 }
 
+const NO_FORCED_TOOL=new Set(get('rd-noforce',[]));
 // schema given -> returns a parsed object; no schema -> returns plain text
 async function ask(prompt,maxTokens=6000,schema=null,modelOverride=null){
   const s=settings();if(modelOverride)s.model=modelOverride;if(!s.key)throw new Error('Add your API key on the Settings page first.');
   let r,j;
   if(s.prov==='anthropic'){
     const body={model:s.model,max_tokens:maxTokens,messages:[{role:'user',content:prompt}]};
-    if(schema){body.tools=[{name:'respond',description:'Return your answer in this exact structure.',input_schema:schema}];body.tool_choice={type:'tool',name:'respond'}}
-    r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':s.key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
-    j=await r.json();if(!r.ok)throw new Error(j.error?.message||('API error '+r.status));
+    // Force the tool when the model allows it; some models (with built-in thinking) reject forced tool_choice,
+    // so fall back to offering the tool and asking for it in the prompt.
+    const forced=!NO_FORCED_TOOL.has(s.model);
+    if(schema){body.tools=[{name:'respond',description:'Return your answer in this exact structure.',input_schema:schema}];
+      if(forced)body.tool_choice={type:'tool',name:'respond'};
+      else{body.tool_choice={type:'auto'};body.messages[0].content=prompt+'\n\nReturn your answer by calling the respond tool.'}}
+    const send=()=>fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':s.key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
+    r=await send();j=await r.json();
+    if(!r.ok&&schema&&forced&&/tool_choice/i.test(j.error?.message||'')){
+      NO_FORCED_TOOL.add(s.model);put('rd-noforce',[...NO_FORCED_TOOL]);
+      body.tool_choice={type:'auto'};body.messages[0].content=prompt+'\n\nReturn your answer by calling the respond tool.';
+      r=await send();j=await r.json();
+    }
+    if(!r.ok)throw new Error(j.error?.message||('API error '+r.status));
     if(j.stop_reason==='max_tokens')throw new Error('Claude ran out of room before finishing. Try again or pick a shorter length.');
     if(j.stop_reason==='refusal')throw new Error('Claude declined to write this one. Try a different topic.');
     const tool=(j.content||[]).find(c=>c.type==='tool_use');
