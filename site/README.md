@@ -2,9 +2,11 @@
 
 **Live:** https://isaiahjf689.github.io/japanese-lang-tools/
 
-A small static site (installable as a PWA) with four tools, switched with the nav bar at the top.
+A small static site (installable as a PWA) with three pages, switched with the nav bar at the top: Reader, Chat and Settings. The installed app opens on the Reader.
 
-## Vocab list (`index.html`)
+## Settings (`index.html`)
+
+AI provider and API key (shared by Reader and Chat), plus your level:
 
 Turns "Kaishi words known + WaniKani level + grammar points known" into an allowed-vocab list and a ready-to-paste AI practice prompt.
 
@@ -19,7 +21,7 @@ Turns "Kaishi words known + WaniKani level + grammar points known" into an allow
 
 A graded reader built on the same word list and grammar you set on the Vocab list page.
 
-- **Generate:** an AI writes a story, dialogue or diary entry at your level (your own API key for Anthropic, OpenAI-compatible or Gemini, stored only in your browser). The text is tokenized in the browser (kuromoji.js) and checked word by word; off-list words trigger up to two automatic rewrites.
+- **Generate:** an AI writes a story, dialogue or diary entry at your level (your own API key for Anthropic, OpenAI-compatible or Gemini, set on Settings and stored only in your browser). The text is tokenized in the browser (kuromoji.js) and checked word by word; off-list words trigger up to two automatic rewrites.
 - **Naturalness check (on by default):** a second model (default Claude Sonnet 5.5) edits the story for native-sounding phrasing and particle nuance within your list. Its changes are re-checked word by word; any that add unknown words are undone. A collapsible panel shows each before/after with the reason.
 - **Paste:** read any Japanese text against your list.
 - **Saved stories:** every generated or pasted story is saved on the device automatically (searchable, reopenable, deletable). Reopening re-checks it against your current list, so old stories show your progress.
@@ -34,20 +36,15 @@ Text-chat practice with three roles, each kept within your word list and grammar
 - **Friend** (casual plain forms, notes only for real mistakes). Default: Claude Haiku 5.5.
 - **Girlfriend** (casual, warm, wholesome; notes only for real mistakes). Default: Claude Haiku 5.5.
 
-Each role has its own saved conversation. Replies are tokenized for tap-to-define, furigana and off-list highlighting, with text-to-speech. Anthropic requests use prompt caching on the system prompt and conversation, and an estimated running cost is shown per chat. Provider and key are shared with the Reader.
-
-## Wanikanify (`wanikanify.html`)
-
-Adds WaniKani mnemonics and kanji breakdowns to an Anki deck (e.g. Kaishi 1.5k). Upload an `.apkg`, paste your own WaniKani API token, and the deck is rebuilt in the browser. Nothing goes to a server except your token, which goes only to WaniKani.
+Each role has its own saved conversation. Replies are tokenized for tap-to-define, furigana and off-list highlighting, with text-to-speech. Anthropic requests use prompt caching on the system prompt and conversation, and an estimated running cost is shown per chat. Provider and key come from Settings.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `index.html` | Vocab list tool |
+| `index.html` | Settings: AI key, level, grammar, prompt generator |
 | `reader.html` | Graded reader |
 | `chat.html` | Chat practice (tutor / friend / girlfriend) |
-| `wanikanify.html` | Wanikanify tool |
 | `data.json` | Word data: `[word, reading, meaning, kaishi_index, wk_level, part_of_speech]`, one record per line |
 | `manifest.webmanifest`, icons | PWA install metadata |
 | `sw.js` | Service worker: caches site files, libraries and fonts for offline use. Never caches WaniKani API responses. |

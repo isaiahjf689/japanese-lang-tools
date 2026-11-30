@@ -1,8 +1,8 @@
 {
   "name": "Japanese Tools",
   "short_name": "JP Tools",
-  "description": "Allowed vocab list + Wanikanify",
-  "start_url": "./",
+  "description": "Graded reader and chat practice at your Japanese level",
+  "start_url": "reader.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fbfaf7",

@@ -115,7 +115,7 @@ rt{font-size:.5em;color:var(--mute)}
 </style>
 </head>
 <body>
-<nav class="tn" aria-label="Tools"><a href="./">Vocab list</a><a href="reader.html" aria-current="page">Reader</a><a href="chat.html">Chat</a><a href="wanikanify.html">Wanikanify</a></nav>
+<nav class="tn" aria-label="Tools"><a href="reader.html" aria-current="page">Reader</a><a href="chat.html">Chat</a><a href="./">Settings</a></nav>
 <div class="wrap">
   <h1>Graded reader</h1>
   <p class="sub">Stories built from your own word list, checked word by word.</p>
@@ -139,21 +139,12 @@ rt{font-size:.5em;color:var(--mute)}
       </div>
       <div class="row" style="margin-top:12px;align-items:center"><button class="btn primary" id="gen">Generate story</button><label class="chk"><input type="checkbox" id="review"> Naturalness check</label></div>
       <details class="set" id="apiSet" style="margin-top:10px">
-        <summary>AI settings</summary>
+        <summary>Models</summary>
         <div class="row">
-          <label class="f">Provider<select id="prov"><option value="anthropic">Anthropic (Claude)</option><option value="openai">OpenAI / compatible</option><option value="gemini">Google Gemini</option></select></label>
-          <label class="f">Model<input id="model" autocomplete="off"></label>
-        </div>
-        <div class="row" style="margin-top:10px">
+          <label class="f">Story writer<input id="model" autocomplete="off"></label>
           <label class="f" id="revRow">Naturalness reviewer<input id="revModel" autocomplete="off"></label>
         </div>
-        <div class="row" style="margin-top:10px">
-          <label class="f">API key<input id="key" type="password" autocomplete="off" placeholder="Stored only on this device"></label>
-        </div>
-        <div class="row" style="margin-top:10px" id="baseRow">
-          <label class="f">Base URL (OpenAI-compatible)<input id="base" autocomplete="off" placeholder="https://api.openai.com/v1"></label>
-        </div>
-        <p class="note">Your key stays in this browser's storage and is only sent to the provider you pick.</p>
+        <p class="note">Provider and API key are on the <a href="./" style="color:var(--red)">Settings</a> page.</p>
       </details>
     </div>
 
@@ -289,7 +280,8 @@ async function analyze(text,newWords){
 
 // ---------- AI ----------
 const DEFAULT_MODEL={anthropic:'claude-haiku-5-5',openai:'gpt-5-mini',gemini:'gemini-3.5-flash'};
-function settings(){return{prov:$('prov').value,model:$('model').value.trim()||DEFAULT_MODEL[$('prov').value],key:$('key').value.trim(),base:($('base').value.trim()||'https://api.openai.com/v1').replace(/\/+$/,'')}}
+const prov=()=>get('rd-prov','anthropic');
+function settings(){const p=prov();return{prov:p,model:$('model').value.trim()||DEFAULT_MODEL[p],key:get('rd-key-'+p,''),base:(get('rd-base','')||'https://api.openai.com/v1').replace(/\/+$/,'')}}
 // Structured output: the story always comes back in exactly this shape.
 const STORY_SCHEMA={type:'object',additionalProperties:false,required:['title','text','new_words','questions'],properties:{
   title:{type:'string',description:'Short Japanese title'},
@@ -343,7 +335,7 @@ async function applyReview(st,res0,rv){
 
 // schema given -> returns a parsed object; no schema -> returns plain text
 async function ask(prompt,maxTokens=6000,schema=null,modelOverride=null){
-  const s=settings();if(modelOverride)s.model=modelOverride;if(!s.key)throw new Error('Add your API key under AI settings first.');
+  const s=settings();if(modelOverride)s.model=modelOverride;if(!s.key)throw new Error('Add your API key on the Settings page first.');
   let r,j;
   if(s.prov==='anthropic'){
     const body={model:s.model,max_tokens:maxTokens,messages:[{role:'user',content:prompt}]};
@@ -440,7 +432,7 @@ async function generate(){
     if($('review').checked){
       status('Checking naturalness…');
       try{
-        const prov=$('prov').value,rm=$('revModel').value.trim()||DEFAULT_REVIEWER[prov];
+        const rm=$('revModel').value.trim()||DEFAULT_REVIEWER[prov()];
         const rv=await ask(reviewPrompt(best.s.text,best.s.new_words),6000,REVIEW_SCHEMA,rm);
         const out=await applyReview(best.s,best.r,rv);
         best.s.text=out.text;best.r=out.res;best.s.review={changes:out.changes,reverted:out.reverted||0,dropped:!!out.dropped};
@@ -579,7 +571,7 @@ $('check').addEventListener('click',async()=>{
   const qs=story.questions.filter(q=>q&&q.q);
   const ans=[...document.querySelectorAll('#qList input')].map(i=>i.value.trim());
   const fb=$('fb');fb.hidden=false;
-  if(!$('key').value.trim()){fb.textContent=qs.map((q,i)=>`${i+1}. ${q.q}\nYou: ${ans[i]||'(blank)'}\nExpected: ${q.a}`).join('\n\n');return}
+  if(!get('rd-key-'+prov(),'')){fb.textContent=qs.map((q,i)=>`${i+1}. ${q.q}\nYou: ${ans[i]||'(blank)'}\nExpected: ${q.a}`).join('\n\n');return}
   fb.textContent='Checking…';$('check').disabled=true;
   try{
     fb.textContent=await ask(`You are grading a beginner Japanese learner's answers to comprehension questions about this text. Be brief and encouraging but honest. For each question say correct / partly / wrong, and one short line why. If they answered in Japanese, also flag any unnatural Japanese, especially particles. Plain text, no markdown.
@@ -631,22 +623,17 @@ function modelPicker(input,isClaude,def){
 }
 
 // ---------- settings persistence ----------
-let mp=null;function syncProv(){$('baseRow').hidden=$('prov').value!=='openai';$('model').placeholder=DEFAULT_MODEL[$('prov').value];if(mp)mp.sync()}
-$('prov').value=get('rd-prov','anthropic');$('model').value=get('rd-model-'+$('prov').value,'');$('key').value=get('rd-key-'+$('prov').value,'');$('base').value=get('rd-base','');syncProv();
-$('prov').addEventListener('change',()=>{put('rd-prov',$('prov').value);$('model').value=get('rd-model-'+$('prov').value,'');$('key').value=get('rd-key-'+$('prov').value,'');syncProv()});
-$('model').addEventListener('change',()=>put('rd-model-'+$('prov').value,$('model').value.trim()));
-mp=modelPicker($('model'),()=>$('prov').value==='anthropic',()=>DEFAULT_MODEL.anthropic);
+$('model').value=get('rd-model-'+prov(),'');$('model').placeholder=DEFAULT_MODEL[prov()];
+$('model').addEventListener('change',()=>put('rd-model-'+prov(),$('model').value.trim()));
+modelPicker($('model'),()=>prov()==='anthropic',()=>DEFAULT_MODEL.anthropic);
 $('review').checked=get('rd-review',true);$('review').addEventListener('change',()=>put('rd-review',$('review').checked));
-const revKey=()=>'rd-revmodel-'+$('prov').value;
-$('revModel').value=get(revKey(),'');$('revModel').placeholder=DEFAULT_REVIEWER[$('prov').value];
+const revKey=()=>'rd-revmodel-'+prov();
+$('revModel').value=get(revKey(),'');$('revModel').placeholder=DEFAULT_REVIEWER[prov()];
 $('revModel').addEventListener('change',()=>put(revKey(),$('revModel').value.trim()));
-const rp=modelPicker($('revModel'),()=>$('prov').value==='anthropic',()=>DEFAULT_REVIEWER.anthropic);
-$('prov').addEventListener('change',()=>{$('revModel').value=get(revKey(),'');$('revModel').placeholder=DEFAULT_REVIEWER[$('prov').value];rp.sync()});
-$('key').addEventListener('change',()=>put('rd-key-'+$('prov').value,$('key').value.trim()));
-$('base').addEventListener('change',()=>put('rd-base',$('base').value.trim()));
+modelPicker($('revModel'),()=>prov()==='anthropic',()=>DEFAULT_REVIEWER.anthropic);
 for(const [id,k] of [['gType','rd-type'],['gLen','rd-len'],['gNew','rd-new'],['gTopic','rd-topic']]){const v=get(k,null);if(v!=null)$(id).value=v;$(id).addEventListener('change',()=>put(k,$(id).value))}
 $('furi').value=get('rd-furi','unknown');
-if(!get('rd-key-'+$('prov').value,''))$('apiSet').open=true;
+if(!get('rd-key-'+prov(),''))status('Add your API key on the Settings page to generate stories. Paste mode works without one.');
 function mode(m){const g=m==='gen';$('mGen').setAttribute('aria-pressed',g);$('mPaste').setAttribute('aria-pressed',!g);$('genBox').hidden=!g;$('pasteBox').hidden=g;put('rd-mode',m)}
 $('mGen').addEventListener('click',()=>mode('gen'));$('mPaste').addEventListener('click',()=>mode('paste'));mode(get('rd-mode','gen'));
 $('gen').addEventListener('click',generate);$('readPaste').addEventListener('click',readPasted);
