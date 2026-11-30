@@ -265,13 +265,15 @@ async function analyze(text,newWords){
 // ---------- AI ----------
 const DEFAULT_MODEL={anthropic:'claude-haiku-5-5',openai:'gpt-5-mini',gemini:'gemini-3.5-flash'};
 function settings(){return{prov:$('prov').value,model:$('model').value.trim()||DEFAULT_MODEL[$('prov').value],key:$('key').value.trim(),base:($('base').value.trim()||'https://api.openai.com/v1').replace(/\/+$/,'')}}
-async function ask(prompt,maxTokens=2500){
+async function ask(prompt,maxTokens=6000){
   const s=settings();if(!s.key)throw new Error('Add your API key under AI settings first.');
   let r,j;
   if(s.prov==='anthropic'){
     r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':s.key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:s.model,max_tokens:maxTokens,messages:[{role:'user',content:prompt}]})});
     j=await r.json();if(!r.ok)throw new Error(j.error?.message||('API error '+r.status));
-    return j.content.filter(c=>c.type==='text').map(c=>c.text).join('');
+    const txt=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
+    if(!txt.trim())throw new Error(j.stop_reason==='max_tokens'?'Claude ran out of room before writing the story. Try again or pick a shorter length.':j.stop_reason==='refusal'?'Claude declined to write this one. Try a different topic.':`Claude sent back an empty reply (stop reason: ${j.stop_reason||'unknown'}). Try again.`);
+    return txt;
   }
   if(s.prov==='gemini'){
     r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.model)}:generateContent`,{method:'POST',headers:{'x-goog-api-key':s.key,'content-type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}})});
@@ -282,7 +284,23 @@ async function ask(prompt,maxTokens=2500){
   j=await r.json();if(!r.ok)throw new Error(j.error?.message||('API error '+r.status));
   return j.choices?.[0]?.message?.content||'';
 }
-function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('The AI did not return a story. Try again.');return JSON.parse(t.slice(a,b+1))}
+function fixJSON(src){ // escape raw newlines/tabs inside strings, drop trailing commas
+  let out='',inStr=false,esc=false;
+  for(const ch of src){
+    if(inStr){if(esc){esc=false;out+=ch;continue}if(ch==='\\'){esc=true;out+=ch;continue}if(ch==='"'){inStr=false;out+=ch;continue}
+      out+=ch==='\n'?'\\n':ch==='\r'?'':ch==='\t'?'\\t':ch;continue}
+    if(ch==='"')inStr=true;out+=ch;
+  }
+  return out.replace(/,\s*([}\]])/g,'$1');
+}
+function parseJSON(t){
+  const clean=String(t).replace(/^\uFEFF/,'').replace(/```(?:json)?/gi,'').replace(/[｛]/g,'{').replace(/[｝]/g,'}');
+  const a=clean.indexOf('{'),b=clean.lastIndexOf('}');
+  const peek=String(t).trim().slice(0,140).replace(/\s+/g,' ');
+  if(a<0||b<a)throw new Error(`The AI's reply had no story in it. It started: "${peek||'(empty)'}"`);
+  const body=clean.slice(a,b+1);
+  try{return JSON.parse(body)}catch(e){try{return JSON.parse(fixJSON(body))}catch(e2){throw new Error(`Couldn't read the AI's story (${e2.message}). It started: "${peek}"`)}}
+}
 
 function storyPrompt(fix){
   const type=$('gType').value,len=+$('gLen').value,pct=+$('gNew').value,topic=$('gTopic').value.trim();
@@ -317,7 +335,9 @@ async function generate(){
     const pct=+$('gNew').value;let fix=null,best=null;
     for(let attempt=1;attempt<=3;attempt++){
       status(attempt===1?'Writing your story…':`Fixing ${fix.length} off-list word${fix.length>1?'s':''} (try ${attempt} of 3)…`);
-      const s=parseJSON(await ask(storyPrompt(fix)));
+      let s;
+      try{s=parseJSON(await ask(storyPrompt(fix)))}
+      catch(e){if(/API|key|declined/i.test(e.message))throw e;status('That reply came back garbled, asking again…');s=parseJSON(await ask(storyPrompt(fix)+'\n\nIMPORTANT: reply with the JSON object only. Start with { and end with }.'))}
       s.text=String(s.text||'');s.new_words=Array.isArray(s.new_words)?s.new_words.filter(x=>x&&x.word):[];
       const r=await analyze(s.text,s.new_words);
       const off=[...r.unknown.values()].filter(g=>g.kind==='off').map(g=>g.base);
