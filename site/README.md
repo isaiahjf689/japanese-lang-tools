@@ -21,6 +21,8 @@ Turns "Kaishi words known + WaniKani level + grammar points known" into an allow
 
 A graded reader built on the same word list and grammar you set on the Vocab list page.
 
+- **Sentences vs stories:** until verbs plus を and に are checked, the Reader defaults to unconnected example sentences (8/12/18), which read far more naturally at low grammar. Picking a connected story before then shows a warning with a one-tap switch.
+- **Grammar focus:** the most recently checked grammar point is used on purpose (about half the sentences, or 3+ times in a story).
 - **Generate:** an AI writes a story, dialogue or diary entry at your level (your own API key for Anthropic, OpenAI-compatible or Gemini, set on Settings and stored only in your browser). The text is tokenized in the browser (kuromoji.js) and checked word by word; off-list words trigger up to two automatic rewrites.
 - **Naturalness check (on by default):** a second model (default Claude Sonnet 5.5) edits the story for native-sounding phrasing and particle nuance within your list. Its changes are re-checked word by word; any that add unknown words are undone. A collapsible panel shows each before/after with the reason.
 - **Grammar check:** every particle, verb form and ending is mapped to the grammar checklist on Settings. Grammar you haven't checked is listed as "do not use" for the writer, flagged with a purple underline, and repaired like unknown words; the naturalness reviewer can't add any. Chat uses the same check.

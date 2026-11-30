@@ -92,6 +92,8 @@ rt{font-size:.5em;color:var(--mute)}
 .hist th{font-size:12px;color:var(--mute)}
 .hist td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tip{background:var(--chip);border-radius:10px;padding:10px 12px;font-size:15px;margin-bottom:10px}
+.warn{background:var(--warn);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px;line-height:1.5}
+.warn button{font:inherit;font-weight:700;font-size:14px;background:none;border:0;color:var(--red);cursor:pointer;padding:6px 0;min-height:36px;text-decoration:underline}
 .chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700;font-size:15px;cursor:pointer}
 .chk input{accent-color:var(--red);width:20px;height:20px;min-height:0}
 .rev{background:var(--chip);border-radius:10px;padding:2px 12px;margin-bottom:14px;font-size:14px}
@@ -136,10 +138,12 @@ rt{font-size:.5em;color:var(--mute)}
 
     <div id="genBox">
       <div class="row">
-        <label class="f">Type<select id="gType"><option value="story">Short story</option><option value="dialogue">Dialogue</option><option value="diary">Diary entry</option></select></label>
-        <label class="f">Length<select id="gLen"><option value="300">Short (~300 字)</option><option value="600">Medium (~600 字)</option><option value="1000">Long (~1000 字)</option></select></label>
+        <label class="f">Type<select id="gType"><option value="sentences">Sentences (unconnected)</option><option value="story">Short story</option><option value="dialogue">Dialogue</option><option value="diary">Diary entry</option></select></label>
+        <label class="f">Length<select id="gLen"><option value="300">Short</option><option value="600">Medium</option><option value="1000">Long</option></select></label>
         <label class="f">New words<select id="gNew"><option value="0">None</option><option value="2">Up to 2%</option><option value="5">Up to 5%</option><option value="8">Up to 8%</option></select></label>
       </div>
+      <div class="warn" id="readyWarn" hidden></div>
+      <div class="note" id="focusNote"></div>
       <div class="row" style="margin-top:10px">
         <label class="f">Topic (optional)<input id="gTopic" placeholder="e.g. a rainy day at the station"></label>
       </div>
@@ -222,11 +226,26 @@ const isKana=s=>/^[぀-ヿー]+$/.test(s);
 
 // ---------- word list (same settings as the Vocab page) ----------
 let DATA=[],BY=new Map(),ALL=new Set(),allowed=new Set(),kanaAllowed=new Set(),grammar=[],ka=0,wk=0;
+// Connected stories need verbs plus を and に; before that, unconnected sentences read far more naturally.
+function storyReady(){const K=new Set(grammar.map(g=>g.name));if(!K.size)return true;return (K.has('る-Verb (Dictionary)')||K.has('う-Verb (Dictionary)'))&&K.has('を')&&K.has('に')}
+function focusPoint(){return grammar.length?grammar[grammar.length-1]:null} // the grammar point ticked most recently
+function syncType(){
+  const t=$('gType').value,ready=storyReady(),sent=t==='sentences';
+  const n={300:sent?'Short (8 sentences)':'Short (~300 字)',600:sent?'Medium (12 sentences)':'Medium (~600 字)',1000:sent?'Long (18 sentences)':'Long (~1000 字)'};
+  [...$('gLen').options].forEach(o=>o.textContent=n[o.value]);
+  $('gTopic').placeholder=sent?'Theme, e.g. at school (optional)':'e.g. a rainy day at the station';
+  const w=$('readyWarn');
+  if(!sent&&!ready){w.hidden=false;w.innerHTML=`Heads up: connected stories need verbs plus を and に, and you haven't checked all of those yet. Stories at your level tend to come out stiff or broken. <button type="button" id="toSent">Switch to Sentences</button>`;$('toSent').onclick=()=>{$('gType').value='sentences';put('rd-type','sentences');syncType()}}
+  else w.hidden=true;
+  const f=focusPoint();$('focusNote').textContent=f?`Focus: ${f.name}${f.desc?' ('+f.desc+')':''}, your most recently checked grammar point.`:'';
+}
 function loadLevel(){
   ka=get('vl-ka',200);wk=get('vl-wk',5);
   grammar=get('vl-gram2',[]).map(k=>{const p=k.split('|');return{name:p[1],desc:p[2]}});
   allowed=new Set();kanaAllowed=new Set();
   for(const r of DATA){if((r[3]&&r[3]<=ka)||(r[4]&&r[4]<=wk)){const w=r[0].replace(/^〜/,'');allowed.add(w);if(isKana(w))kanaAllowed.add(hira(w))}}
+  if(get('rd-type',null)==null)$('gType').value=storyReady()?'story':'sentences';
+  syncType();
   $('level').innerHTML=`Using <b>Kaishi ${ka} + WK ${wk}</b> · <b>${allowed.size}</b> words · <b>${grammar.length}</b> grammar points · <a href="./">change</a>`;
 }
 function lookup(w){return BY.get(w)||BY.get('〜'+w)||null}
@@ -489,8 +508,13 @@ function storyPrompt(fix){
   const type=$('gType').value,len=+$('gLen').value,pct=+$('gNew').value,topic=$('gTopic').value.trim();
   const list=[...allowed].join(' ');
   const gram=grammar.length?grammar.map(g=>g.name).join(' / '):'は が を に で の と も か ね よ, だ/です and their forms, basic verb and adjective forms';
+  const sent=type==='sentences',count={300:8,600:12,1000:18}[len]||12,f=focusPoint();
   const kind={story:'a short story',dialogue:'a dialogue between two people (put each line on its own line, starting with the speaker name and a colon)',diary:'a diary entry'}[type];
-  return `Write ${kind} in Japanese for a beginner learner, about ${len} characters long${topic?`, about: ${topic}`:''}.
+  const head=sent
+    ?`Write ${count} short, unconnected Japanese example sentences for a beginner learner${topic?`, loosely themed around: ${topic}`:''}. Each sentence must stand on its own and be something a native speaker would naturally say. Vary them: statements, questions, likes and dislikes, descriptions. Put each sentence on its own line.`
+    :`Write ${kind} in Japanese for a beginner learner, about ${len} characters long${topic?`, about: ${topic}`:''}.`;
+  const focus=f?`\nFOCUS: the learner just started on "${f.name}"${f.desc?` (${f.desc})`:''}. Use it naturally in ${sent?'about half of the sentences':'at least 3 places'}.`:'';
+  return `${head}${focus}
 
 RULES
 1. Use only words from ALLOWED WORDS, plus particles and numbers and people's names.
@@ -498,10 +522,10 @@ RULES
 3. ${pct?`You may use new words not on the list, but at most ${pct}% of the words in the text. List every one in "new_words". New words are vocabulary only, never grammar.`:'Do not use any word that is not on the list, not even with an explanation. Rephrase instead. new_words must be an empty list.'}
 4. Never leave out a particle a sentence needs (like を before an object, as in 本を読む) just because that particle isn't allowed: rewrite the sentence so it doesn't need it, or cut it. Write normal Japanese with no spaces between words.
 5. Natural Japanese a native would write: short sentences, particles used with their real nuance (contrastive は, focus が, よ/ね stance). No furigana, no romaji.
-6. Give it a simple plot or point so it's enjoyable, not a list of sentences.
-7. Write 3 short comprehension questions in Japanese using the same words and grammar, each with a short English answer.
+6. ${sent?'Keep every sentence simple and complete. No story needed.':'Give it a simple plot or point so it\'s enjoyable, not a list of sentences.'}
+7. ${sent?'questions must be an empty list.':'Write 3 short comprehension questions in Japanese using the same words and grammar, each with a short English answer.'}
 ${fix?`\nYOUR LAST VERSION USED THESE WORDS THAT ARE NOT ALLOWED: ${fix.join('、')}\nRewrite it without them (or, only if new words are allowed and you stay under the limit, list them in new_words).\n`:''}
-Return a Japanese title, the text (paragraphs or dialogue lines separated by line breaks), every new word you used with its reading and meaning (empty list if none), and the 3 questions with short English answers.
+Return a Japanese title, the text (${sent?'one sentence per line':'paragraphs or dialogue lines separated by line breaks'}), every new word you used with its reading and meaning (empty list if none), and ${sent?'an empty questions list':'the 3 questions with short English answers'}.
 
 ALLOWED WORDS
 ${list}`;
@@ -782,6 +806,7 @@ $('revModel').value=get(revKey(),'');$('revModel').placeholder=DEFAULT_REVIEWER[
 $('revModel').addEventListener('change',()=>put(revKey(),$('revModel').value.trim()));
 modelPicker($('revModel'),()=>prov()==='anthropic',()=>DEFAULT_REVIEWER.anthropic);
 for(const [id,k] of [['gType','rd-type'],['gLen','rd-len'],['gNew','rd-new'],['gTopic','rd-topic']]){const v=get(k,null);if(v!=null)$(id).value=v;$(id).addEventListener('change',()=>put(k,$(id).value))}
+$('gType').addEventListener('change',syncType);
 $('furi').value=get('rd-furi','unknown');
 if(!get('rd-key-'+prov(),''))status('Add your API key on the Settings page to generate stories. Paste mode works without one.');
 function mode(m){const g=m==='gen';$('mGen').setAttribute('aria-pressed',g);$('mPaste').setAttribute('aria-pressed',!g);$('genBox').hidden=!g;$('pasteBox').hidden=g;put('rd-mode',m)}
