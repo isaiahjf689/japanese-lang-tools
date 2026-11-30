@@ -86,6 +86,12 @@ rt{font-size:.5em;color:var(--mute)}
 .hist th{font-size:12px;color:var(--mute)}
 .hist td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tip{background:var(--chip);border-radius:10px;padding:10px 12px;font-size:15px;margin-bottom:10px}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700;font-size:15px;cursor:pointer}
+.chk input{accent-color:var(--red);width:20px;height:20px;min-height:0}
+.rev{background:var(--chip);border-radius:10px;padding:2px 12px;margin-bottom:14px;font-size:14px}
+.rev>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+.rev ol{margin:0 0 10px;padding-left:20px}.rev li{margin-bottom:10px}
+.rev .o{text-decoration:line-through;color:var(--mute)}.rev .n{font-size:17px}.rev .why{color:var(--mute)}
 [hidden]{display:none!important}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hist .hide-sm{display:none}}
 </style>
@@ -123,12 +129,15 @@ rt{font-size:.5em;color:var(--mute)}
       <div class="row" style="margin-top:10px">
         <label class="f">Topic (optional)<input id="gTopic" placeholder="e.g. a rainy day at the station"></label>
       </div>
-      <div class="row" style="margin-top:12px"><button class="btn primary" id="gen">Generate story</button></div>
+      <div class="row" style="margin-top:12px;align-items:center"><button class="btn primary" id="gen">Generate story</button><label class="chk"><input type="checkbox" id="review"> Naturalness check</label></div>
       <details class="set" id="apiSet" style="margin-top:10px">
         <summary>AI settings</summary>
         <div class="row">
           <label class="f">Provider<select id="prov"><option value="anthropic">Anthropic (Claude)</option><option value="openai">OpenAI / compatible</option><option value="gemini">Google Gemini</option></select></label>
           <label class="f">Model<input id="model" autocomplete="off"></label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <label class="f" id="revRow">Naturalness reviewer<input id="revModel" autocomplete="off"></label>
         </div>
         <div class="row" style="margin-top:10px">
           <label class="f">API key<input id="key" type="password" autocomplete="off" placeholder="Stored only on this device"></label>
@@ -156,6 +165,7 @@ rt{font-size:.5em;color:var(--mute)}
       <button class="btn" id="speak">▶ Listen</button>
       <button class="btn" id="hl" aria-pressed="true">Highlight new</button>
     </div>
+    <details class="rev" id="rev" hidden><summary id="revSum"></summary><ol id="revList"></ol></details>
     <table class="newtbl" id="newTbl" hidden><thead><tr><th>New word</th><th>Reading</th><th>Meaning</th></tr></thead><tbody></tbody></table>
     <div class="text" id="text" lang="ja"></div>
     <div class="row"><button class="btn primary" id="finish">I finished reading</button></div>
@@ -274,13 +284,55 @@ const STORY_SCHEMA={type:'object',additionalProperties:false,required:['title','
 // Gemini uses an OpenAPI-style schema: upper-case types, no additionalProperties.
 const toGemini=x=>{if(Array.isArray(x))return x.map(toGemini);if(!x||typeof x!=='object')return x;const o={};for(const[k,v]of Object.entries(x)){if(k==='additionalProperties')continue;o[k]=k==='type'?String(v).toUpperCase():toGemini(v)}return o};
 
+const REVIEW_SCHEMA={type:'object',additionalProperties:false,required:['changes','text'],properties:{
+  changes:{type:'array',description:'One entry per sentence you changed. Empty if nothing needed changing.',items:{type:'object',additionalProperties:false,required:['original','revised','reason'],properties:{original:{type:'string',description:'The sentence exactly as it was'},revised:{type:'string',description:'Your natural version'},reason:{type:'string',description:'One short English line: what sounded off'}}}},
+  text:{type:'string',description:'The full text with your changes applied, same line breaks as before.'}}};
+const DEFAULT_REVIEWER={anthropic:'claude-sonnet-5-5',openai:'gpt-5-mini',gemini:'gemini-3.5-flash'};
+function reviewPrompt(text,newWords){
+  const gram=grammar.length?grammar.map(g=>g.name).join(' / '):'は が を に で の と も か ね よ, だ/です and their forms, basic verb and adjective forms';
+  return `You are a native Japanese editor. Below is a short text written for a beginner learner under a strict vocabulary limit. Your only job is to make it sound like something a native speaker would actually write, without making it harder.
+
+WHAT TO FIX
+- Stiff, textbook or translated-sounding sentences
+- Unnatural particle use and nuance: contrastive は vs が, も, よ/ね, particles a native would drop, overusing 私は
+- Unnatural sentence endings, word order, or repetition
+
+RULES
+1. Keep the same story, meaning and paragraph breaks. Only change sentences that need it. If the text is already natural, change nothing.
+2. Use only words from ALLOWED WORDS${newWords.length?' plus these new words: '+newWords.map(w=>w.word).join('、'):''}, plus particles, numbers and names. If the natural fix needs a word that isn't allowed, keep the sentence or rephrase it with allowed words.
+3. Use only this grammar: ${gram}.
+4. No furigana, no romaji, no English in the text.
+
+TEXT
+${text}
+
+ALLOWED WORDS
+${[...allowed].join(' ')}`;
+}
+// Apply a review, but never let it add words that aren't on the list.
+async function applyReview(st,res0,rv){
+  const offSet=r=>new Set([...r.unknown.values()].filter(g=>g.kind==='off').map(g=>g.base));
+  const before=offSet(res0);
+  let changes=(Array.isArray(rv.changes)?rv.changes:[]).filter(c=>c&&c.original&&c.revised&&c.original!==c.revised);
+  let text=typeof rv.text==='string'&&rv.text.trim()?rv.text:st.text;
+  // if the full text doesn't match the change list, rebuild it from the changes
+  if(changes.length&&!changes.every(c=>text.includes(c.revised))){text=st.text;for(const c of changes)text=text.split(c.original).join(c.revised)}
+  let r=await analyze(text,st.new_words),added=[...offSet(r)].filter(w=>!before.has(w)),reverted=0;
+  if(added.length){
+    for(const c of changes){if(added.some(w=>c.revised.includes(w))){text=text.split(c.revised).join(c.original);c.reverted=true;reverted++}}
+    r=await analyze(text,st.new_words);added=[...offSet(r)].filter(w=>!before.has(w));
+    if(added.length)return{text:st.text,res:res0,changes:[],dropped:true};
+  }
+  return{text,res:r,changes:changes.filter(c=>!c.reverted),reverted};
+}
+
 // schema given -> returns a parsed object; no schema -> returns plain text
-async function ask(prompt,maxTokens=6000,schema=null){
-  const s=settings();if(!s.key)throw new Error('Add your API key under AI settings first.');
+async function ask(prompt,maxTokens=6000,schema=null,modelOverride=null){
+  const s=settings();if(modelOverride)s.model=modelOverride;if(!s.key)throw new Error('Add your API key under AI settings first.');
   let r,j;
   if(s.prov==='anthropic'){
     const body={model:s.model,max_tokens:maxTokens,messages:[{role:'user',content:prompt}]};
-    if(schema){body.tools=[{name:'write_story',description:'Return the finished story.',input_schema:schema}];body.tool_choice={type:'tool',name:'write_story'}}
+    if(schema){body.tools=[{name:'respond',description:'Return your answer in this exact structure.',input_schema:schema}];body.tool_choice={type:'tool',name:'respond'}}
     r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':s.key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
     j=await r.json();if(!r.ok)throw new Error(j.error?.message||('API error '+r.status));
     if(j.stop_reason==='max_tokens')throw new Error('Claude ran out of room before finishing. Try again or pick a shorter length.');
@@ -369,6 +421,16 @@ async function generate(){
       if(!off.length&&newPct<=pct+0.5)break;
       fix=[...new Set(off)];if(!fix.length)fix=[...r.unknown.keys()];
     }
+    best.s.review=null;
+    if($('review').checked){
+      status('Checking naturalness…');
+      try{
+        const prov=$('prov').value,rm=$('revModel').value.trim()||DEFAULT_REVIEWER[prov];
+        const rv=await ask(reviewPrompt(best.s.text,best.s.new_words),6000,REVIEW_SCHEMA,rm);
+        const out=await applyReview(best.s,best.r,rv);
+        best.s.text=out.text;best.r=out.res;best.s.review={changes:out.changes,reverted:out.reverted||0,dropped:!!out.dropped};
+      }catch(e){console.error(e);best.s.review={error:e.message||String(e)}}
+    }
     show(best.s,best.r);
     const offLeft=[...best.r.unknown.values()].filter(g=>g.kind==='off').length;
     status(offLeft?`Done. ${offLeft} word${offLeft>1?'s':''} slipped through anyway; they're highlighted in yellow.`:'Done. Every word is on your list'+(best.s.new_words.length?' or in the new-words table.':'.'));
@@ -392,6 +454,16 @@ function show(s,r){
   const tb=$('newTbl').querySelector('tbody');
   tb.innerHTML=s.new_words.map(w=>`<tr><td>${esc(w.word)}</td><td>${esc(w.reading)}</td><td>${esc(w.meaning)}</td></tr>`).join('');
   $('newTbl').hidden=!s.new_words.length;
+  const rv=s.review;$('rev').hidden=!rv;$('rev').open=false;
+  if(rv){
+    if(rv.error){$('revSum').textContent='Naturalness check failed: '+rv.error;$('revList').innerHTML=''}
+    else if(rv.dropped){$('revSum').textContent='Naturalness check skipped: its fixes needed words you don\u2019t know yet';$('revList').innerHTML=''}
+    else{
+      const n=rv.changes.length;
+      $('revSum').textContent=n?`Naturalness: ${n} line${n>1?'s':''} adjusted`+(rv.reverted?` (${rv.reverted} undone for using unknown words)`:''):'Naturalness check: already natural, no changes';
+      $('revList').innerHTML=rv.changes.map(c=>`<li><div class="o" lang="ja">${esc(c.original)}</div><div class="n" lang="ja">${esc(c.revised)}</div><div class="why">${esc(c.reason)}</div></li>`).join('');
+    }
+  }
   renderText();
   $('book').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -517,6 +589,12 @@ $('prov').value=get('rd-prov','anthropic');$('model').value=get('rd-model-'+$('p
 $('prov').addEventListener('change',()=>{put('rd-prov',$('prov').value);$('model').value=get('rd-model-'+$('prov').value,'');$('key').value=get('rd-key-'+$('prov').value,'');syncProv()});
 $('model').addEventListener('change',()=>put('rd-model-'+$('prov').value,$('model').value.trim()));
 mp=modelPicker($('model'),()=>$('prov').value==='anthropic',()=>DEFAULT_MODEL.anthropic);
+$('review').checked=get('rd-review',true);$('review').addEventListener('change',()=>put('rd-review',$('review').checked));
+const revKey=()=>'rd-revmodel-'+$('prov').value;
+$('revModel').value=get(revKey(),'');$('revModel').placeholder=DEFAULT_REVIEWER[$('prov').value];
+$('revModel').addEventListener('change',()=>put(revKey(),$('revModel').value.trim()));
+const rp=modelPicker($('revModel'),()=>$('prov').value==='anthropic',()=>DEFAULT_REVIEWER.anthropic);
+$('prov').addEventListener('change',()=>{$('revModel').value=get(revKey(),'');$('revModel').placeholder=DEFAULT_REVIEWER[$('prov').value];rp.sync()});
 $('key').addEventListener('change',()=>put('rd-key-'+$('prov').value,$('key').value.trim()));
 $('base').addEventListener('change',()=>put('rd-base',$('base').value.trim()));
 for(const [id,k] of [['gType','rd-type'],['gLen','rd-len'],['gNew','rd-new'],['gTopic','rd-topic']]){const v=get(k,null);if(v!=null)$(id).value=v;$(id).addEventListener('change',()=>put(k,$(id).value))}
