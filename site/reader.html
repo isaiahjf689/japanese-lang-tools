@@ -65,6 +65,7 @@ details.set>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;
 .w.new{background:var(--new);box-shadow:inset 0 -2px 0 var(--red)}
 .w.off{background:var(--warn);box-shadow:inset 0 -2px 0 #c99a00}
 .w.on{outline:2px solid var(--red)}
+.w.gx{text-decoration:underline wavy light-dark(#7c3aed,#b794f6);text-decoration-thickness:2px;text-underline-offset:5px}
 rt{font-size:.5em;color:var(--mute)}
 .pop{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(520px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .pop .pw{font-size:26px;font-weight:700}
@@ -241,13 +242,70 @@ const FREE_VERBS=new Set(['する','いる','ある','なる','くる','いく',
 const isAllowed=w=>allowed.has(w)||kanaAllowed.has(hira(w));
 const isGramTok=x=>['助詞','助動詞','記号','フィラー','感動詞'].includes(x.pos)||x.pos_detail_1==='非自立'||x.pos_detail_1==='接尾'||x.pos_detail_1==='数'||x.pos_detail_1==='固有名詞'||(x.pos==='動詞'&&FREE_VERBS.has(x.basic_form));
 const tokOk=x=>isGramTok(x)||isAllowed(x.basic_form!=='*'?x.basic_form:x.surface_form)||isAllowed(x.surface_form);
+// ---------- grammar check: map each form to a grammar point on your checklist ----------
+const GRULES=[ // label shown to you/AI, grammar names that cover it (any one is enough)
+  ['verbs (dictionary form)',['る-Verb (Dictionary)','う-Verb (Dictionary)']],
+  ['polite verbs 〜ます/〜ました',['Verb + にいく','です']],
+  ['verb past 〜た',['う-Verb (Past)']],
+  ['verb negative 〜ない',['る-Verb (Negative)']],
+  ['て-form',['Verb + て + B','Adjective + て + B','Adjective + て・Noun + で','ている①','ている②','ている③','てください']],
+  ['〜ている',['ている①','ている②','ている③']],
+  ['〜たい',['たい']],['volitional 〜よう/〜ましょう',['Verb［よう］','ましょう']],['potential 〜られる',['れる・られる (Potential)']],
+  ['い-adjectives',['い-Adjectives']],['いい',['いい','い-Adjectives']],['な-adjective + な',['な-Adjectives']],
+  ['だ',['だ']],['です',['だ','です','だった・でした']],['だった/でした',['だった・でした']],
+  ['じゃない',['じゃない','じゃなかった']],['じゃなかった',['じゃなかった']],
+  ['を',['を']],['に',['に']],['へ',['へ']],['で',['で']],['と',['と']],['や',['や']],['の',['の','〜んです・のです']],
+  ['か (question)',['か','Question-phrase + か']],['ね',['ね']],['よ',['よ']],['から',['から']],['ので',['ので']],['のに',['のに']],
+  ['けど',['けど・だけど']],['し',['し〜し']],['たり',['たり〜たりする']],['って',['って']],['ば',['ば']],['でも (even/any)',['でも']],
+];
+const GR=new Map(GRULES);
+function knownGrammar(){return new Set((grammar||[]).map(g=>typeof g==='string'?g:g.name))}
+function gramNeed(t,i){
+  const x=t[i],p=x.pos,d=x.pos_detail_1,s=x.surface_form,b=x.basic_form,prev=t[i-1]||{},prev2=t[i-2]||{};
+  if(p==='助詞'){
+    if(s==='じゃ'||s==='では'&&(t[i+1]||{}).basic_form==='ない')return 'じゃない';
+    if((s==='て'||s==='で')&&d==='接続助詞')return 'て-form';
+    if(s==='か')return 'か (question)';
+    if(s==='でも'&&d==='副助詞')return 'でも (even/any)';
+    if(s==='けれど'||s==='けれども')return 'けど';
+    if(s==='だり')return 'たり';
+    return GR.has(s)?s:null;
+  }
+  if(p==='助動詞'){
+    if(b==='だ'){if(s.startsWith('だっ'))return 'だった/でした';if(s==='な')return 'な-adjective + な';if(s==='で')return 'て-form';return 'だ'}
+    if(b==='です')return s.startsWith('でし')?'だった/でした':'です';
+    if(b==='ます')return 'polite verbs 〜ます/〜ました';
+    if(b==='ない'){if(prev.surface_form==='じゃ'||prev.surface_form==='では')return null;if(prev.pos==='形容詞')return null;return 'verb negative 〜ない'}
+    if(b==='た'){
+      if(prev.basic_form==='だ'||prev.basic_form==='です'||prev.basic_form==='ます'||prev.pos==='形容詞')return null;
+      if(prev.basic_form==='ない'){if(prev2.surface_form==='じゃ'||prev2.surface_form==='では')return 'じゃなかった';if(prev2.pos==='形容詞')return null;return 'verb negative 〜ない'}
+      return 'verb past 〜た';
+    }
+    if(b==='たい')return '〜たい';
+    if(b==='う'||b==='よう')return 'volitional 〜よう/〜ましょう';
+    if(b==='れる'||b==='られる')return 'potential 〜られる';
+    if(b==='ぬ'||b==='ん')return 'verb negative 〜ない';
+    return null;
+  }
+  if(p==='動詞')return d==='非自立'?(b==='いる'?'〜ている':'て-form'):'verbs (dictionary form)';
+  if(p==='形容詞'&&d==='自立')return (b==='いい'||b==='よい')?'いい':'い-adjectives';
+  return null;
+}
+// returns Map(token -> label) for forms you haven't checked; empty if no grammar is checked at all
+function gramViolations(t){
+  const K=knownGrammar(),out=new Map();if(!K.size)return out;
+  t.forEach((x,i)=>{const l=gramNeed(t,i);if(l&&!GR.get(l).some(n=>K.has(n)))out.set(x,l)});
+  return out;
+}
+function forbiddenGrammar(){const K=knownGrammar();if(!K.size)return [];return GRULES.filter(([l,any])=>!any.some(n=>K.has(n))).map(([l])=>l)}
+
 async function analyze(text,newWords){
   const nw=new Map((newWords||[]).map(x=>[String(x.word||'').replace(/^〜/,''),x]));
   const paras=text.replace(/\r/g,'').split(/\n+/).map(s=>s.trim()).filter(Boolean);
-  let content=0,known=0;const unknown=new Map();
+  let content=0,known=0;const unknown=new Map(),gramOff=new Map();
   const toks=await Promise.all(paras.map(tokenize));
   const out=paras.map((p,pi)=>{
-    const t=toks[pi],groups=[];
+    const t=toks[pi],groups=[],viol=gramViolations(t);
     for(let i=0;i<t.length;){
       // longest dictionary match over up to 4 tokens (e.g. 日本+語 -> 日本語)
       let g=null;
@@ -271,11 +329,13 @@ async function analyze(text,newWords){
         if(isAllowed(b)||isAllowed(s)){g.kind='known';known++}
         else{g.kind=nw.has(b)||nw.has(s)?'new':'off';g.info=nw.get(b)||nw.get(s)||null;unknown.set(b,g)}
       }
+      const gx=g.toks.map(y=>viol.get(y)).filter(Boolean);
+      if(gx.length){g.gx=[...new Set(gx)];for(const l of g.gx)gramOff.set(l,(gramOff.get(l)||0)+1)}
       groups.push(g);
     }
     return groups;
   });
-  return{paras:out,content,known,unknown};
+  return{paras:out,content,known,unknown,gramOff};
 }
 
 // ---------- AI ----------
@@ -307,7 +367,7 @@ WHAT TO FIX
 RULES
 1. Keep the same story, meaning and paragraph breaks. Only change sentences that need it. If the text is already natural, change nothing.
 2. Use only words from ALLOWED WORDS${newWords.length?' plus these new words: '+newWords.map(w=>w.word).join('、'):''}, plus particles, numbers and names. If the natural fix needs a word that isn't allowed, keep the sentence or rephrase it with allowed words.
-3. Use only this grammar: ${gram}.
+3. Use only this grammar: ${gram}.${forbiddenGrammar().length?` Never use: ${forbiddenGrammar().join(' / ')}.`:''} Never add grammar the text doesn't already use unless it's on that list.
 4. No furigana, no romaji, no English in the text.
 
 TEXT
@@ -318,7 +378,7 @@ ${[...allowed].join(' ')}`;
 }
 // Apply a review, but never let it add words that aren't on the list.
 async function applyReview(st,res0,rv){
-  const offSet=r=>new Set([...r.unknown.values()].filter(g=>g.kind==='off').map(g=>g.base));
+  const offSet=r=>new Set([...[...r.unknown.values()].filter(g=>g.kind==='off').map(g=>g.base),...[...(r.gramOff||new Map()).keys()].map(l=>'§'+l)]);
   const before=offSet(res0);
   let changes=(Array.isArray(rv.changes)?rv.changes:[]).filter(c=>c&&c.original&&c.revised&&c.original!==c.revised);
   let text=typeof rv.text==='string'&&rv.text.trim()?rv.text:st.text;
@@ -326,7 +386,7 @@ async function applyReview(st,res0,rv){
   if(changes.length&&!changes.every(c=>text.includes(c.revised))){text=st.text;for(const c of changes)text=text.split(c.original).join(c.revised)}
   let r=await analyze(text,st.new_words),added=[...offSet(r)].filter(w=>!before.has(w)),reverted=0;
   if(added.length){
-    for(const c of changes){if(added.some(w=>c.revised.includes(w))){text=text.split(c.revised).join(c.original);c.reverted=true;reverted++}}
+    for(const c of changes){const cr=await analyze(c.revised,st.new_words),co=offSet(cr);if([...co].some(w=>added.includes(w))){text=text.split(c.revised).join(c.original);c.reverted=true;reverted++}}
     r=await analyze(text,st.new_words);added=[...offSet(r)].filter(w=>!before.has(w));
     if(added.length)return{text:st.text,res:res0,changes:[],dropped:true};
   }
@@ -394,13 +454,13 @@ function parseJSON(t){
   try{return JSON.parse(body)}catch(e){try{return JSON.parse(fixJSON(body))}catch(e2){throw new Error(`Couldn't read the AI's story (${e2.message}). It started: "${peek}"`)}}
 }
 
-function repairPrompt(prev,bad,pct){
+function repairPrompt(prev,bad,pct,badG){
   const gram=grammar.length?grammar.map(g=>g.name).join(' / '):'は が を に で の と も か ね よ, だ/です and their forms, basic verb and adjective forms';
   return `You are fixing a short Japanese text for a beginner. It used words the learner does not know.
 
-WORDS TO REMOVE: ${bad.join('、')}
+${bad.length?`WORDS TO REMOVE: ${bad.join('、')}\n`:''}${(badG||[]).length?`GRAMMAR TO REMOVE (not learned yet): ${badG.join(' / ')}\n`:''}${forbiddenGrammar().length?`Never use: ${forbiddenGrammar().join(' / ')}. If that rules out verbs, use nouns, adjectives and だ/です only.\n`:''}
 
-Edit the text minimally: rewrite only the sentences containing those words, using only ALLOWED WORDS (plus particles, numbers and names) and only this grammar: ${gram}. Keep everything else exactly the same. If a sentence can't be saved with allowed words, change what happens in it or drop it, as long as the story still makes sense.
+Edit the text minimally: rewrite only the sentences containing those words or grammar, using only ALLOWED WORDS (plus particles, numbers and names) and only this grammar: ${gram}. Keep everything else exactly the same. If a sentence can't be saved with allowed words, change what happens in it or drop it, as long as the story still makes sense.
 ${pct?`The learner allows up to ${pct}% new words; list any you keep in new_words.`:'Do not keep or add any word that is not allowed. new_words must be an empty list.'}
 Keep the title and questions unless they contain removed words.
 
@@ -423,7 +483,7 @@ function storyPrompt(fix){
 
 RULES
 1. Use only words from ALLOWED WORDS, plus particles and numbers and people's names.
-2. Grammar: use only these grammar points and particles: ${gram}. Nothing else, even common particles.
+2. Grammar: use only these grammar points and particles: ${gram}. Nothing else, even common particles.${forbiddenGrammar().length?`\n   NOT LEARNED YET, DO NOT USE AT ALL: ${forbiddenGrammar().join(' / ')}. If that rules out verbs, write with nouns, adjectives and だ/です only.`:''}
 3. ${pct?`You may use new words not on the list, but at most ${pct}% of the words in the text. List every one in "new_words". New words are vocabulary only, never grammar.`:'Do not use any word that is not on the list, not even with an explanation. Rephrase instead. new_words must be an empty list.'}
 4. Natural Japanese a native would write: short sentences, particles used with their real nuance (contrastive は, focus が, よ/ね stance). No furigana, no romaji.
 5. Give it a simple plot or point so it's enjoyable, not a list of sentences.
@@ -443,25 +503,26 @@ async function generate(){
   const btn=$('gen');btn.disabled=true;
   try{
     status('Loading the word checker (first time takes a moment)…');await tokReady;
-    const pct=+$('gNew').value;let fix=null,best=null;
+    const pct=+$('gNew').value;let fix=null,fixG=[],best=null;
     for(let attempt=1;attempt<=3;attempt++){
-      if(attempt===1)status('Writing your story…');else status(`Fixing ${fix.length} word${fix.length>1?'s':''} you don't know yet (pass ${attempt-1} of 2)…`);
+      if(attempt===1)status('Writing your story…');else status(`Fixing what you don't know yet (pass ${attempt-1} of 2)…`);
       let s;
       const fixer=attempt>1?($('revModel').value.trim()||DEFAULT_REVIEWER[prov()]):null;
-      const prompt=attempt>1?repairPrompt(best.s,fix,pct):storyPrompt(null);
+      const prompt=attempt>1?repairPrompt(best.s,fix,pct,fixG):storyPrompt(null);
       try{s=await ask(prompt,6000,STORY_SCHEMA,fixer)}
       catch(e){if(/API|key|declined|room/i.test(e.message))throw e;status('That reply came back garbled, asking again…');s=await ask(prompt,6000,STORY_SCHEMA,fixer)}
       if(!s||typeof s.text!=='string'||!s.text.trim())throw new Error('The AI returned an empty story. Try again.');
       s.questions=Array.isArray(s.questions)?s.questions:[];
       s.text=String(s.text||'');s.new_words=pct&&Array.isArray(s.new_words)?s.new_words.filter(x=>x&&x.word):[];  // new words off: no excuses
       const r=await analyze(s.text,s.new_words);
-      const off=[...r.unknown.values()].filter(g=>g.kind==='off').map(g=>g.base);
+      const off=[...r.unknown.values()].filter(g=>g.kind==='off').map(g=>g.base),badG=[...r.gramOff.keys()];
       const newPct=r.content?100*(r.content-r.known)/r.content:0;
-      const score=off.length*10+Math.max(0,newPct-pct);
+      const score=(off.length+badG.length)*10+Math.max(0,newPct-pct);
       if(!best||score<best.score)best={s,r,score};
-      if(!off.length&&newPct<=pct+0.5)break;
-      fix=[...new Set(off)];if(!fix.length)fix=[...r.unknown.keys()];
-      if(attempt===1)status(`Fixing ${fix.length} word${fix.length>1?'s':''} you don't know yet…`);
+      if(!off.length&&!badG.length&&newPct<=pct+0.5)break;
+      fixG=badG;
+      fix=[...new Set(off)];if(!fix.length&&!badG.length)fix=[...r.unknown.keys()];
+      if(attempt===1)status(`Fixing ${[fix.length?fix.length+' word'+(fix.length>1?'s':''):'',badG.length?badG.length+' grammar point'+(badG.length>1?'s':''):''].filter(Boolean).join(' and ')} you don't know yet…`);
     }
     best.s.review=null;
     if($('review').checked){
@@ -474,8 +535,8 @@ async function generate(){
       }catch(e){console.error(e);best.s.review={error:e.message||String(e)}}
     }
     show(best.s,best.r,libSave(best.s,'ai'));
-    const offLeft=[...best.r.unknown.values()].filter(g=>g.kind==='off').length;
-    status(offLeft?`Done. ${offLeft} word${offLeft>1?'s':''} slipped through anyway; they're highlighted in yellow.`:'Done. Every word is on your list'+(best.s.new_words.length?' or in the new-words table.':'.'));
+    const offLeft=[...best.r.unknown.values()].filter(g=>g.kind==='off').length,gLeft=best.r.gramOff.size;
+    status(offLeft||gLeft?`Done, but ${[offLeft?offLeft+' word'+(offLeft>1?'s':'')+' (yellow)':'',gLeft?gLeft+' grammar point'+(gLeft>1?'s':'')+' (purple underline)':''].filter(Boolean).join(' and ')} slipped through anyway.`:'Done. Every word and grammar point is on your list'+(best.s.new_words.length?' (plus the new-words table).':'.'));
   }catch(e){console.error(e);status(e.message||String(e),true)}
   btn.disabled=false;
 }
@@ -524,7 +585,7 @@ function show(s,r,libId){
   const pct=r.content?Math.round(100*r.known/r.content):100;
   $('sealPct').textContent=pct+'%';
   const chars=s.text.replace(/\s/g,'').length;
-  $('meta').textContent=`${chars} characters · ${r.content} words · ${r.unknown.size} not on your list`;
+  $('meta').textContent=`${chars} characters · ${r.content} words · ${r.unknown.size} not on your list`+(r.gramOff&&r.gramOff.size?` · ${r.gramOff.size} grammar point${r.gramOff.size>1?'s':''} you haven't checked`:'');
   const tb=$('newTbl').querySelector('tbody');
   tb.innerHTML=s.new_words.map(w=>`<tr><td>${esc(w.word)}</td><td>${esc(w.reading)}</td><td>${esc(w.meaning)}</td></tr>`).join('');
   $('newTbl').hidden=!s.new_words.length;
@@ -548,8 +609,9 @@ function renderText(){
     const i=id++;g.id=i;
     const furi=hasKanji(g.surface)&&g.reading!==hira(g.surface)&&(mode==='all'||(mode==='unknown'&&g.kind!=='known'&&g.kind!=='gram'));
     const inner=furi?`<ruby>${esc(g.surface)}<rt>${esc(g.reading)}</rt></ruby>`:esc(g.surface);
-    if(g.kind==='gram')return `<span class="w" data-i="${i}">${inner}</span>`;
-    const cls=hl&&(g.kind==='new'||g.kind==='off')?' '+g.kind:'';
+    const gxc=hl&&g.gx?' gx':'';
+    if(g.kind==='gram')return g.gx?`<span class="w${gxc}" data-i="${i}" role="button" tabindex="0">${inner}</span>`:`<span class="w" data-i="${i}">${inner}</span>`;
+    const cls=(hl&&(g.kind==='new'||g.kind==='off')?' '+g.kind:'')+gxc;
     return `<span class="w${cls}" data-i="${i}" role="button" tabindex="0">${inner}</span>`;
   }).join('')+'</p>').join('');
 }
@@ -565,6 +627,7 @@ function openWord(el){
   const tags=[];
   if(d&&d[3])tags.push('Kaishi #'+d[3]);if(d&&d[4])tags.push('WK '+d[4]);
   tags.push({known:'On your list',new:'New word',off:'Not on your list',gram:'Grammar'}[g.kind]);
+  if(g.gx)tags.push('Grammar you haven\u2019t checked: '+g.gx.join(', '));
   $('pt').textContent=tags.join(' · ');
   $('pop').hidden=false;
   if(g.kind!=='gram'&&!finished)lookups.add(g.base);
