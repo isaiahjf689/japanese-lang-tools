@@ -96,6 +96,22 @@ describe('Reader', () => {
     expect(get('rd-lib')[0]).toMatchObject({ source: 'ai', text: '今日は元気です。' });
   });
 
+  it('sentences mode shows a context line above each sentence, used for meanings', async () => {
+    set('vl-gram2', BASIC); set('rd-key-anthropic', 'k'); set('rd-review', false);
+    ai.reply = (url, body) => (body.messages[0].content.startsWith('Translate')
+      ? tool({ translations: ["I'm well every day.", 'I like books.'] })
+      : tool({ title: '練習', text: '毎日元気です。\n本が好きです。', contexts: ['(You, telling a friend how you’ve been)', '(You, talking about hobbies)'], new_words: [], questions: [] }));
+    const c = open();
+    await screen.findByText(/Using/);
+    fireEvent.click(screen.getByText('Generate story'));
+    await waitFor(() => expect(book(c)).toBeTruthy());
+    expect([...c.container.querySelectorAll('.ctx')].map((x) => x.textContent)).toEqual(['(You, telling a friend how you’ve been)', '(You, talking about hobbies)']);
+    expect(get('rd-lib')[0].contexts).toHaveLength(2);
+    fireEvent.click(screen.getAllByLabelText('Show meaning')[0]);
+    await screen.findByText("I'm well every day.");
+    expect(ai.calls.at(-1).body.messages[0].content).toContain('(context: (You, telling a friend how you’ve been))');
+  });
+
   it('reopens and deletes saved stories (two taps)', async () => {
     set('rd-lib', [{ id: 'a1', date: '2026-11-01', source: 'ai', title: '古い話', text: '本が好きです。', new_words: [], questions: [], ka: 100, wk: 3 }]);
     const c = open();

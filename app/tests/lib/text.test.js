@@ -29,6 +29,15 @@ describe('splitSentences', () => {
   });
 });
 
+describe('translation prompt', async () => {
+  const { translatePrompt } = await import('../../src/lib/prompts/reading.js');
+  it('adds the context after each sentence when there is one', () => {
+    const p = translatePrompt([{ text: '毎日元気です。', context: '(You, to a friend)' }, { text: '本が好き。', context: '' }]);
+    expect(p).toContain('1. 毎日元気です。  (context: (You, to a friend))');
+    expect(p).toContain('2. 本が好き。\n'.trim());
+  });
+});
+
 describe('lenient JSON', () => {
   it('reads fenced JSON with raw newlines and trailing commas', () => {
     expect(parseJSON('Here:\n```json\n{"text":"一行目\n二行目","a":[1,2,],}\n```')).toEqual({ text: '一行目\n二行目', a: [1, 2] });

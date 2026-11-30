@@ -96,3 +96,4 @@
 .pg-reader .note-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
 .pg-reader .note-actions .btn { white-space: nowrap; padding: 8px 6px }
 .pg-reader .sb { flex-wrap: nowrap }
+.pg-reader .ctx { font: italic 14px/1.4 system-ui, sans-serif; color: var(--mute); margin: .2em 0 -.1em }

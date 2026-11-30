@@ -10,7 +10,7 @@ A React app (installable as a PWA) with three pages: **Reader**, **Chat** and **
 
 **Reader** (`#reader`, the default): graded reading at your level.
 
-- Until verbs plus を and に are checked, it defaults to unconnected example sentences, which read far more naturally at low grammar. The most recently checked grammar point is used on purpose.
+- Until verbs plus を and に are checked, it defaults to unconnected example sentences, which read far more naturally at low grammar. Each sentence gets a short English context line (who is speaking, the situation) so dropped subjects are clear; it also feeds translations and Ask tutor. The most recently checked grammar point is used on purpose.
 - An AI writes the text; it's tokenized in the browser (kuromoji) and checked word by word and form by form. Unknown words and unchecked grammar trigger up to two minimal repairs by the reviewer model.
 - Optional naturalness check: a second model edits for native phrasing; edits that would add unknown words or grammar are undone.
 - Tap a word for reading, meaning and Kaishi/WK position; 訳 reveals a line's English (fetched once, saved with the story). Furigana, highlighting, text-to-speech.

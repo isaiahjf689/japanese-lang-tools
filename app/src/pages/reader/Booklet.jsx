@@ -37,11 +37,11 @@ const Booklet = forwardRef(function Booklet({ reading, onWord, activeWord, onFin
     saveNotes(libId, next);
   };
   /** Saves the note (if any), then hands sentence or story + note to the Tutor chat. */
-  const askAbout = (key, note, sentence) => {
+  const askAbout = (key, note, sentence, context) => {
     if (!hasKey()) { onError('Add your API key on the Settings page to ask the tutor.'); return; }
     if (note.text.trim()) setNote(key, note);
     stopSpeaking();
-    askTutor(tutorQuestion({ title: story.title || 'Story', sentence, story: story.text, note: note.text.trim() }));
+    askTutor(tutorQuestion({ title: story.title || 'Story', sentence, context, story: story.text, note: note.text.trim() }));
   };
   const storyNote = notes[STORY];
 
@@ -49,7 +49,7 @@ const Booklet = forwardRef(function Booklet({ reading, onWord, activeWord, onFin
     if (trans) return true;
     if (!hasKey()) { onError('Add your API key on the Settings page to see meanings.'); return false; }
     try {
-      const t = await fetchTranslations(res.paras, ask);
+      const t = await fetchTranslations(res.paras, ask, story.contexts);
       setTrans(t);
       story.trans = t;
       if (libId) libUpdate(libId, { trans: t });
@@ -96,9 +96,9 @@ const Booklet = forwardRef(function Booklet({ reading, onWord, activeWord, onFin
       {storyNote && !editingStory && <button className={`note-txt story-note note-${storyNote.color}`} lang="en" onClick={() => setEditingStory(true)}>✎ Story note: {storyNote.text}</button>}
       <div className={storyNote ? `story-noted note-${storyNote.color}` : undefined}>
         <StoryText
-          paras={res.paras} furi={furi} highlight={highlight} activeWord={activeWord} onWord={onWord}
+          paras={res.paras} contexts={story.contexts} furi={furi} highlight={highlight} activeWord={activeWord} onWord={onWord}
           trans={trans} showAll={showAll} loadTrans={loadTrans}
-          notes={notes} onNote={setNote} onAsk={(note, sentence, i) => askAbout(i, note, sentence)}
+          notes={notes} onNote={setNote} onAsk={(note, sentence, i, context) => askAbout(i, note, sentence, context)}
         />
       </div>
       {editingStory && (

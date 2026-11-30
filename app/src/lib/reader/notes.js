@@ -17,8 +17,8 @@ export function withNote(notes, key, note) {
 export const saveNotes = (libId, notes) => libId && libUpdate(libId, { notes });
 
 /** The message sent to the tutor: what I'm reading, plus my note. */
-export function tutorQuestion({ title, sentence, story, note }) {
-  const what = sentence ? `This sentence:\n${sentence}` : `This whole story:\n${story}`;
+export function tutorQuestion({ title, sentence, story, note, context }) {
+  const what = sentence ? `This sentence:\n${sentence}${context ? `\nContext given with it: ${context}` : ''}` : `This whole story:\n${story}`;
   return {
     content: `${READING_QUESTION}\nFrom my graded reader story "${title}".\n\n${what}\n\nMy note / question:\n${note || '(no note: just explain it)'}`,
     display: `📖 ${sentence || title}\n${note ? '✎ ' + note : ''}`.trim(),

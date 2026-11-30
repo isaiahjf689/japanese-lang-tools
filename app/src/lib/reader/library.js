@@ -13,7 +13,7 @@ export function libSave(st, source, { ka, wk }) {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     date: today(), source,
     title: st.title || 'Story', text: st.text, trans: st.trans || null,
-    new_words: st.new_words || [], questions: st.questions || [], review: st.review || null, ka, wk,
+    new_words: st.new_words || [], questions: st.questions || [], contexts: st.contexts || [], review: st.review || null, ka, wk,
   };
   const lib = [item, ...libGet()];
   for (let keep = Math.min(lib.length, LIB_MAX); keep > 0; keep = Math.floor(keep * 0.8)) {

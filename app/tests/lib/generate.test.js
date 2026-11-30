@@ -56,6 +56,11 @@ describe('generateStory', () => {
     expect(calls[1].prompt).toContain('BROKEN SENTENCES');
   });
 
+  it('keeps context lines', () => {
+    expect(cleanStory(story('a', { contexts: ['(You)', null] }), 0).contexts).toEqual(['(You)', '']);
+    expect(cleanStory(story('a'), 0).contexts).toEqual([]);
+  });
+
   it('ignores the new-words table when new words are off (no excuses)', () => {
     expect(cleanStory(story('駅', { new_words: [{ word: '駅' }] }), 0).new_words).toEqual([]);
     expect(cleanStory(story('駅', { new_words: [{ word: '駅' }, null] }), 2).new_words).toEqual([{ word: '駅' }]);

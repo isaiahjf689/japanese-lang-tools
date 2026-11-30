@@ -14,6 +14,7 @@ export function cleanStory(s, pct) {
   return {
     ...s,
     questions: Array.isArray(s.questions) ? s.questions : [],
+    contexts: Array.isArray(s.contexts) ? s.contexts.map((c) => String(c || '').trim()) : [],
     text: noSpaces(s.text),
     new_words: pct && Array.isArray(s.new_words) ? s.new_words.filter((x) => x && x.word) : [],
   };
@@ -87,5 +88,5 @@ export function doneMessage(story, res) {
 /** A pasted text becomes a story with a short title from its start. */
 export function pastedStory(t) {
   const flat = t.replace(/\s+/g, '');
-  return { title: flat.slice(0, 14) + (flat.length > 14 ? '…' : ''), text: t, new_words: [], questions: [] };
+  return { title: flat.slice(0, 14) + (flat.length > 14 ? '…' : ''), text: t, new_words: [], questions: [], contexts: [] };
 }
