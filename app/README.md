@@ -1,0 +1,58 @@
+# Japanese Tools
+
+**Live:** https://isaiahjf689.github.io/japanese-lang-tools/
+
+A React app (installable as a PWA) with three pages: **Reader**, **Chat** and **Settings**. Everything is kept in your browser's `localStorage`; AI calls go straight from the browser to the provider with your own key.
+
+## Pages
+
+**Settings** (`#settings`): AI provider and key (shared by Reader and Chat), your level (Kaishi words known + WaniKani level), the Tae Kim grammar checklist, and a copy-paste practice prompt for any AI chat. The master list searches every word.
+
+**Reader** (`#reader`, the default): graded reading at your level.
+
+- Until verbs plus を and に are checked, it defaults to unconnected example sentences, which read far more naturally at low grammar. The most recently checked grammar point is used on purpose.
+- An AI writes the text; it's tokenized in the browser (kuromoji) and checked word by word and form by form. Unknown words and unchecked grammar trigger up to two minimal repairs by the reviewer model.
+- Optional naturalness check: a second model edits for native phrasing; edits that would add unknown words or grammar are undone.
+- Tap a word for reading, meaning and Kaishi/WK position; 訳 reveals a line's English (fetched once, saved with the story). Furigana, highlighting, text-to-speech.
+- Every story is saved automatically. After reading: coverage, lookups, speed, comprehension questions, a difficulty rating and level-up tips.
+
+**Chat** (`#chat`): tutor, friend or girlfriend, each limited to your words and grammar, with tap-to-define replies, per-role history, prompt caching (Anthropic) and a running cost estimate.
+
+## Code
+
+```
+src/
+  lib/                  plain JS, no React except small hooks
+    storage.js          localStorage + useStored hook (keys unchanged from the old pages)
+    data.js level.js    word data, allowed words and grammar for your level
+    tokenizer.js        client for public/tok-worker.js
+    wordcheck.js        grouping tokens into words; known / new / off-list / grammar
+    grammar.js          token → grammar point, checked against your checklist
+    grammarList.js      the checklist (Tae Kim order)
+    sentences.js text.js speech.js
+    models.js           models, defaults, prices
+    ai/                 one file per provider + index.js (ask, chatCall)
+    prompts/            every prompt and JSON schema
+    reader/             generate pipeline, review, library, history, translations
+    chat/               conversation storage
+  components/           shared UI (Nav, Word, WordPopup, ModelPicker, …)
+  pages/{reader,chat,settings}/
+  styles/
+public/                 data.json, kuromoji + dictionary, worker, icons, manifest, sw.js
+tests/lib  tests/ui     vitest; uses the real dictionary and word data
+```
+
+```
+npm ci
+npm run dev       # local dev server
+npm test          # all tests
+npm run build     # → dist/
+```
+
+`data.json` rows are `[word, reading, meaning, kaishi_index, wk_level, part_of_speech]`. Parts of speech were tagged automatically, so a few may be wrong.
+
+## Deploy
+
+Pushes to `main` that touch `app/` run the tests, build, and deploy `dist/` to GitHub Pages (`.github/workflows/pages.yml`). Pull requests run the tests and build only. The service worker's version and file list are filled in at build time, so installed copies update on their own; there's nothing to bump.
+
+`reader.html` and `chat.html` still exist as redirects for old bookmarks and home-screen installs.

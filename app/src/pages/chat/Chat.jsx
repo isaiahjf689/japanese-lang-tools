@@ -1,0 +1,108 @@
+import { useEffect, useRef, useState } from 'react';
+import { useStored } from '../../lib/storage.js';
+import { useLevel } from '../../lib/level.js';
+import { chatCall } from '../../lib/ai/index.js';
+import { costOf } from '../../lib/models.js';
+import { ROLES, ROLE_IDS, systemPrompt } from '../../lib/prompts/chat.js';
+import { histKey, costKey, getHist, setHist, addCost, clearChat, withUserTurn, toSend, formatCost } from '../../lib/chat/conversation.js';
+import LevelSummary from '../../components/LevelSummary.jsx';
+import FuriganaSelect, { useFurigana } from '../../components/FuriganaSelect.jsx';
+import ModelPicker from '../../components/ModelPicker.jsx';
+import WordPopup from '../../components/WordPopup.jsx';
+import Message from './Message.jsx';
+
+export default function Chat({ data, error }) {
+  const level = useLevel(data);
+  const [role, setRole] = useStored('ch-role', 'tutor');
+  const [hist] = useStored(histKey(role), []);
+  const [cost] = useStored(costKey(role), 0);
+  const [pct, setPct] = useStored('ch-new', '0');
+  const [furi] = useFurigana();
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [word, setWord] = useState(null);
+  const thread = useRef(null), box = useRef(null);
+
+  useEffect(() => { const t = thread.current; if (t) t.scrollTop = t.scrollHeight; }, [hist, busy, err]);
+  useEffect(() => { setWord(null); setErr(''); }, [role]);
+  useEffect(() => { const t = box.current; if (t) { t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; } }, [input]);
+
+  async function send(start) {
+    if (busy || !level) return;
+    const text = input.trim();
+    if (!start && !text) return;
+    const r = role;
+    const h = withUserTurn(getHist(r), start ? null : text);
+    setHist(r, h);
+    if (!start) setInput('');
+    setErr('');
+    setBusy(true);
+    try {
+      const reply = await chatCall(r, systemPrompt(level, r, +pct), toSend(h));
+      setHist(r, [...getHist(r), { role: 'assistant', content: reply.text.trim() || '…' }]);
+      const c = costOf(reply.model, reply.usage);
+      if (c != null) addCost(r, c);
+    } catch (e) {
+      console.error(e);
+      setErr(e.message || String(e));
+    }
+    setBusy(false);
+  }
+
+  const visible = hist.filter((m) => !m.hidden);
+  return (
+    <div className="pg-chat">
+      <header className="top">
+        <h1>Chat</h1>
+        <div className="roles" role="group" aria-label="Role">
+          {ROLE_IDS.map((id) => <button key={id} className="role" aria-pressed={role === id} onClick={() => setRole(id)}>{ROLES[id].name}</button>)}
+        </div>
+        <div className="bar">
+          <LevelSummary level={level} error={error} compact className="" />
+          <FuriganaSelect />
+          <span>{formatCost(cost)}</span>
+          <button className="lnk" onClick={() => !busy && clearChat(role)}>New conversation</button>
+        </div>
+        <details className="set">
+          <summary>Chat settings</summary>
+          <div className="grid">
+            {ROLE_IDS.map((id) => <ModelPicker key={id} job={id} label={`${ROLES[id].name} model`} />)}
+          </div>
+          <div className="grid">
+            <label className="f">New words
+              <select value={pct} onChange={(e) => setPct(e.target.value)}>
+                <option value="0">None</option><option value="2">Up to 2%</option><option value="5">Up to 5%</option>
+              </select>
+            </label>
+          </div>
+          <p className="note">Provider and API key are on the <a href="#settings">Settings</a> page. Costs shown are estimates from token counts.</p>
+        </details>
+      </header>
+
+      <main className="thread" ref={thread} aria-live="polite">
+        {visible.length ? visible.map((m, i) => (
+          <Message key={i} m={m} data={data} level={level} furi={furi} activeWord={word} onWord={setWord} />
+        )) : (
+          <div className="empty">Say something in Japanese, or <span className="nowrap"><button className="lnk big" onClick={() => send(true)}>let {ROLES[role].name.toLowerCase()} start</button>.</span></div>
+        )}
+        {busy && <div className="typing">…</div>}
+        {err && <div className="err">{err}</div>}
+      </main>
+
+      <div className="composer"><div className="in">
+        <textarea
+          ref={box} rows={1} lang="ja" placeholder="日本語で話してみて…" aria-label="Message" value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter sends on desktop; on phones Enter is a newline and the button sends.
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(hover:hover)').matches) { e.preventDefault(); send(false); }
+          }}
+        />
+        <button className="send" disabled={busy} onClick={() => send(false)}>Send</button>
+      </div></div>
+
+      <WordPopup group={word} lookup={data?.lookup || (() => null)} onClose={() => setWord(null)} />
+    </div>
+  );
+}

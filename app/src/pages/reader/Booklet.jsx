@@ -1,0 +1,81 @@
+// The reading page: seal, tools, new-words table, the text, and "I finished reading".
+import { forwardRef, useState } from 'react';
+import { charCount } from '../../lib/text.js';
+import { knownPct } from '../../lib/wordcheck.js';
+import { ask, hasKey } from '../../lib/ai/index.js';
+import { fetchTranslations } from '../../lib/reader/translations.js';
+import { libUpdate } from '../../lib/reader/library.js';
+import { speak, stopSpeaking, canSpeak } from '../../lib/speech.js';
+import FuriganaSelect, { useFurigana } from '../../components/FuriganaSelect.jsx';
+import ReviewPanel from './ReviewPanel.jsx';
+import StoryText from './StoryText.jsx';
+
+function meta(story, res) {
+  const g = res.gramOff.size;
+  return `${charCount(story.text)} characters · ${res.content} words · ${res.unknown.size} not on your list` +
+    (g ? ` · ${g} grammar point${g > 1 ? 's' : ''} you haven't checked` : '');
+}
+
+const Booklet = forwardRef(function Booklet({ reading, onWord, activeWord, onFinish, onError }, ref) {
+  const { story, res, libId } = reading;
+  const [furi] = useFurigana();
+  const [highlight, setHighlight] = useState(true);
+  const [showAll, setShowAll] = useState(false);
+  const [trans, setTrans] = useState(story.trans?.length ? story.trans : null);
+  const [loadingAll, setLoadingAll] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+
+  const loadTrans = async () => {
+    if (trans) return true;
+    if (!hasKey()) { onError('Add your API key on the Settings page to see meanings.'); return false; }
+    try {
+      const t = await fetchTranslations(res.paras, ask);
+      setTrans(t);
+      story.trans = t;
+      if (libId) libUpdate(libId, { trans: t });
+      return true;
+    } catch (e) { onError(e.message || String(e)); return false; }
+  };
+
+  const toggleAll = async () => {
+    if (showAll) { setShowAll(false); return; }
+    setLoadingAll(true);
+    const ok = await loadTrans();
+    setLoadingAll(false);
+    if (ok) setShowAll(true);
+  };
+
+  const listen = () => {
+    if (!canSpeak()) { onError('Your browser has no text-to-speech.'); return; }
+    if (speaking) { stopSpeaking(); setSpeaking(false); return; }
+    speak(story.text, () => setSpeaking(false));
+    setSpeaking(true);
+  };
+
+  const finish = () => { if (speaking) { stopSpeaking(); setSpeaking(false); } onFinish(); };
+
+  return (
+    <article className="book" ref={ref}>
+      <div className="seal" aria-label="Known word coverage"><b>{knownPct(res)}%</b><span>known</span></div>
+      <h2 lang="ja">{story.title || 'Story'}</h2>
+      <p className="meta">{meta(story, res)}</p>
+      <div className="tools">
+        <FuriganaSelect />
+        <button className="btn" onClick={listen}>{speaking ? '■ Stop' : '▶ Listen'}</button>
+        <button className="btn" aria-pressed={highlight} onClick={() => setHighlight(!highlight)}>Highlight new</button>
+        <button className="btn" aria-pressed={showAll} onClick={toggleAll}>{loadingAll ? 'Loading…' : showAll ? 'Hide all meanings' : 'Show all meanings'}</button>
+      </div>
+      <ReviewPanel review={story.review} />
+      {story.new_words.length > 0 && (
+        <table className="newtbl">
+          <thead><tr><th>New word</th><th>Reading</th><th>Meaning</th></tr></thead>
+          <tbody>{story.new_words.map((w, i) => <tr key={i}><td lang="ja">{w.word}</td><td>{w.reading}</td><td>{w.meaning}</td></tr>)}</tbody>
+        </table>
+      )}
+      <StoryText paras={res.paras} furi={furi} highlight={highlight} activeWord={activeWord} onWord={onWord} trans={trans} showAll={showAll} loadTrans={loadTrans} />
+      <div className="row"><button className="btn primary" onClick={finish}>I finished reading</button></div>
+    </article>
+  );
+});
+
+export default Booklet;

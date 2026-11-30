@@ -1,0 +1,116 @@
+import { describe, it, expect } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { ai, set, get, tool } from './setup.js';
+import { BASIC, STORY_READY } from '../helpers.js';
+import App from '../../src/App.jsx';
+
+const open = () => { location.hash = '#reader'; return render(<App />); };
+const book = (c) => c.container.querySelector('.book');
+
+async function paste(c, text) {
+  fireEvent.click(screen.getByText('Paste text'));
+  fireEvent.change(screen.getByPlaceholderText('Paste a story here'), { target: { value: text } });
+  await waitFor(() => expect(screen.getByText('Read this').disabled).toBe(false));
+  fireEvent.click(screen.getByText('Read this'));
+  await waitFor(() => expect(book(c)).toBeTruthy());
+}
+
+describe('Reader', () => {
+  it('defaults to sentences below story-ready grammar, with a one-tap switch back', async () => {
+    set('vl-gram2', BASIC);
+    open();
+    await screen.findByText(/Using/);
+    expect(screen.getByLabelText('Type').value).toBe('sentences');
+    expect(screen.getByLabelText('Length').options[0].textContent).toBe('Short (8 sentences)');
+    expect(screen.getByText(/Focus: です/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'story' } });
+    expect(screen.getByText(/Heads up/)).toBeTruthy();
+    fireEvent.click(screen.getByText('Switch to Sentences'));
+    expect(get('rd-type')).toBe('sentences');
+    expect(screen.queryByText(/Heads up/)).toBeNull();
+  });
+
+  it('defaults to a story once verbs, を and に are checked', async () => {
+    set('vl-gram2', STORY_READY);
+    open();
+    await screen.findByText(/Using/);
+    expect(screen.getByLabelText('Type').value).toBe('story');
+  });
+
+  it('reads pasted text: coverage, tap-to-define, finish, rate, saved', async () => {
+    set('vl-gram2', BASIC);
+    const c = open();
+    await screen.findByText(/Using/);
+    await paste(c, '今日は寒いです。');
+    expect(c.container.querySelector('.seal b').textContent).toBe('50%');
+    expect(c.container.querySelector('.w.off').textContent).toContain('寒い');
+    expect(c.container.querySelector('.w.off rt').textContent).toBe('さむい'); // furigana on unknown words
+
+    fireEvent.click(c.container.querySelector('.w.off'));
+    const pop = c.container.querySelector('.pop');
+    expect(pop.textContent).toContain('寒い');
+    expect(pop.textContent).toContain('Not on your list');
+
+    fireEvent.click(screen.getByText('I finished reading'));
+    expect(screen.getByText('How did it go?')).toBeTruthy();
+    expect(screen.getByText('lookups').previousSibling.textContent).toBe('1');
+    fireEvent.click(screen.getByText('Just right'));
+    expect(get('rd-hist')[0]).toMatchObject({ pct: 50, lookups: 1, rating: 'right' });
+    expect(screen.getByText('Saved.')).toBeTruthy();
+
+    const lib = get('rd-lib');
+    expect(lib[0]).toMatchObject({ source: 'paste', text: '今日は寒いです。', ka: 200, wk: 5 });
+    expect(screen.getByText(/pasted · just right/)).toBeTruthy();
+  });
+
+  it('meanings need a key, then load once and are saved with the story', async () => {
+    const c = open();
+    await screen.findByText(/Using/);
+    await paste(c, '今日は寒いです。本が好きです。');
+    fireEvent.click(c.container.querySelector('.trb'));
+    await screen.findByText(/to see meanings/);
+
+    set('rd-key-anthropic', 'k');
+    ai.reply = () => tool({ translations: ['It is cold today.', 'I like books.'] });
+    fireEvent.click(c.container.querySelectorAll('.trb')[1]);
+    await screen.findByText('I like books.');
+    expect(screen.queryByText('It is cold today.')).toBeNull(); // only the tapped line
+    fireEvent.click(screen.getByText('Show all meanings'));
+    await screen.findByText('It is cold today.');
+    expect(ai.calls).toHaveLength(1);
+    expect(get('rd-lib')[0].trans).toEqual(['It is cold today.', 'I like books.']);
+  });
+
+  it('generates a story, repairs it, and saves it', async () => {
+    set('vl-gram2', BASIC); set('rd-key-anthropic', 'k'); set('rd-review', false);
+    let n = 0;
+    ai.reply = () => tool(n++ === 0
+      ? { title: '朝', text: '今日は寒いです。', new_words: [], questions: [] }
+      : { title: '朝', text: '今日は元気です。', new_words: [], questions: [] });
+    const c = open();
+    await screen.findByText(/Using/);
+    fireEvent.click(screen.getByText('Generate story'));
+    await screen.findByText('Done. Every word and grammar point is on your list.');
+    expect(ai.calls.map((x) => x.body.model)).toEqual(['claude-haiku-5-5', 'claude-sonnet-5-5']);
+    expect(book(c).querySelector('h2').textContent).toBe('朝');
+    expect(get('rd-lib')[0]).toMatchObject({ source: 'ai', text: '今日は元気です。' });
+  });
+
+  it('reopens and deletes saved stories (two taps)', async () => {
+    set('rd-lib', [{ id: 'a1', date: '2026-11-01', source: 'ai', title: '古い話', text: '本が好きです。', new_words: [], questions: [], ka: 100, wk: 3 }]);
+    const c = open();
+    fireEvent.click(await screen.findByText('古い話'));
+    await waitFor(() => expect(book(c)).toBeTruthy());
+    const del = screen.getByLabelText('Delete 古い話');
+    fireEvent.click(del);
+    expect(del.textContent).toBe('Delete?');
+    fireEvent.click(del);
+    expect(get('rd-lib')).toEqual([]);
+  });
+
+  it('shows a clear error without a key', async () => {
+    open();
+    await screen.findByText(/Using/);
+    expect(screen.getByText(/Add your API key on the Settings page to generate stories/)).toBeTruthy();
+  });
+});
