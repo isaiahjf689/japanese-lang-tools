@@ -15,14 +15,15 @@ describe('reader prompts', () => {
     expect(p).toContain('FOCUS: the learner just started on "です" (To be, is (polite)). Use it naturally in about half of the sentences.');
     expect(p).toContain('questions must be an empty list.');
     expect(p).toContain('NOT LEARNED YET, DO NOT USE AT ALL:');
-    expect(p).toMatch(/contexts: for each sentence.*never translate/);
   });
 
-  it('stories get no context lines; repairs keep them in sync', () => {
-    expect(storyPrompt(level, { type: 'story', len: 300, pct: 0, topic: '' })).toContain('contexts must be an empty list.');
-    const p = repairPrompt(level, { title: 'T', text: 'a\nb', questions: [], contexts: ['(You, to a friend)', '(A shop clerk)'] }, { badWords: ['x'], pct: 0 });
-    expect(p).toContain('CONTEXTS (one per line):\n(You, to a friend)\n(A shop clerk)');
-    expect(p).toContain('return contexts with one line per sentence');
+  it('sentences repairs keep the count: replace, never delete, top up if short', () => {
+    const p = repairPrompt(level, { title: 'T', text: 'a\nb', questions: [] }, { badWords: ['x'], pct: 0, count: 8 });
+    expect(p).toContain('must still have exactly 8 lines');
+    expect(p).toContain('Never delete a line.');
+    expect(p).toContain('add new sentences until it has 8');
+    expect(p).not.toContain('or drop it');
+    expect(repairPrompt(level, { title: 'T', text: 'a', questions: [] }, { badWords: ['x'], pct: 0 })).toContain('or drop it');
   });
 
   it('story mode with new words and a topic', () => {

@@ -56,9 +56,26 @@ describe('generateStory', () => {
     expect(calls[1].prompt).toContain('BROKEN SENTENCES');
   });
 
-  it('keeps context lines', () => {
-    expect(cleanStory(story('a', { contexts: ['(You)', null] }), 0).contexts).toEqual(['(You)', '']);
-    expect(cleanStory(story('a'), 0).contexts).toEqual([]);
+  it('sentences mode: repairs a short draft, then writes one context line per final sentence', async () => {
+    const eight = Array.from({ length: 8 }, () => '私は元気です。').join('\n');
+    const calls = [];
+    const ask = async (prompt) => {
+      calls.push(prompt);
+      if (prompt.startsWith('These are unconnected')) return { contexts: ['(You, to a friend)', '(You, at school)'] }; // fewer than 8: padded
+      return calls.length === 1 ? story('私は元気です。\n本が好きです。') : story(eight);
+    };
+    const out = await generateStory({ level, options: opts({ type: 'sentences', len: 300 }), ask, analyze });
+    expect(calls[1]).toContain('add new sentences until it has 8');
+    expect(out.story.text).toBe(eight);
+    expect(calls.at(-1)).toMatch(/^These are unconnected[\s\S]*8\. 私は元気です。$/);
+    expect(out.story.contexts).toHaveLength(8);
+    expect(out.story.contexts.slice(0, 3)).toEqual(['(You, to a friend)', '(You, at school)', '']);
+  });
+
+  it('says when fewer sentences than asked could be written', async () => {
+    const ask = async (p) => (p.startsWith('These are unconnected') ? { contexts: [] } : story('私は元気です。'));
+    const out = await generateStory({ level, options: opts({ type: 'sentences', len: 300 }), ask, analyze });
+    expect(out.message).toMatch(/Only 1 of 8 sentences/);
   });
 
   it('ignores the new-words table when new words are off (no excuses)', () => {

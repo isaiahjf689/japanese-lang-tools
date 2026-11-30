@@ -1,8 +1,10 @@
 // Story generation: write → check word by word → up to 2 minimal repairs → optional naturalness review.
 import { noSpaces } from '../text.js';
 import { offWords } from '../wordcheck.js';
-import { STORY_SCHEMA, storyPrompt, repairPrompt } from '../prompts/story.js';
+import { STORY_SCHEMA, SENTENCE_COUNT, storyPrompt, repairPrompt } from '../prompts/story.js';
 import { REVIEW_SCHEMA, reviewPrompt } from '../prompts/review.js';
+import { CONTEXT_SCHEMA, contextPrompt } from '../prompts/context.js';
+import { paragraphs } from '../wordcheck.js';
 import { applyReview } from './applyReview.js';
 
 const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
@@ -14,16 +16,21 @@ export function cleanStory(s, pct) {
   return {
     ...s,
     questions: Array.isArray(s.questions) ? s.questions : [],
-    contexts: Array.isArray(s.contexts) ? s.contexts.map((c) => String(c || '').trim()) : [],
     text: noSpaces(s.text),
     new_words: pct && Array.isArray(s.new_words) ? s.new_words.filter((x) => x && x.word) : [],
   };
 }
 
-function score(r, pct) {
+/** Lower is better. count (Sentences mode): missing sentences count against the draft too. */
+function score(r, pct, text, count) {
   const off = offWords(r), badG = [...r.gramOff.keys()];
   const newPct = r.content ? (100 * (r.content - r.known)) / r.content : 0;
-  return { off, badG, newPct, value: (off.length + badG.length) * 10 + Math.max(0, newPct - pct), clean: !off.length && !badG.length && newPct <= pct + 0.5 };
+  const short = count ? Math.max(0, count - paragraphs(text).length) : 0;
+  return {
+    off, badG, newPct, short,
+    value: (off.length + badG.length) * 10 + Math.max(0, newPct - pct) + short * 5,
+    clean: !off.length && !badG.length && newPct <= pct + 0.5 && !short,
+  };
 }
 
 /**
@@ -37,6 +44,7 @@ function score(r, pct) {
  */
 export async function generateStory({ level, options, ask, analyze, onStatus = () => {} }) {
   const { pct } = options;
+  const count = options.type === 'sentences' ? SENTENCE_COUNT[options.len] || 12 : 0;
   const askStory = async (prompt, job) => {
     try { return await ask(prompt, { schema: STORY_SCHEMA, job }); } catch (e) {
       if (FATAL.test(e.message)) throw e;
@@ -48,14 +56,14 @@ export async function generateStory({ level, options, ask, analyze, onStatus = (
   let best = null, fix = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
     onStatus(attempt === 1 ? 'Writing your story…' : `Fixing what you don't know yet (pass ${attempt - 1} of 2)…`);
-    const prompt = attempt === 1 ? storyPrompt(level, options) : repairPrompt(level, best.story, { ...fix, pct });
+    const prompt = attempt === 1 ? storyPrompt(level, options) : repairPrompt(level, best.story, { ...fix, pct, count });
     const story = cleanStory(await askStory(prompt, attempt === 1 ? 'writer' : 'reviewer'), pct);
     const res = await analyze(story.text, story.new_words);
-    const sc = score(res, pct);
+    const sc = score(res, pct, story.text, count);
     if (!best || sc.value < best.score) best = { story, res, score: sc.value };
     if (sc.clean) break;
     const words = [...new Set(sc.off)];
-    fix = { badWords: words.length || sc.badG.length ? words : [...res.unknown.keys()], badGrammar: sc.badG };
+    fix = { badWords: words.length || sc.badG.length || sc.short ? words : [...res.unknown.keys()], badGrammar: sc.badG };
     if (attempt === 1) {
       const what = [fix.badWords.length && plural(fix.badWords.length, 'word'), sc.badG.length && plural(sc.badG.length, 'grammar point')].filter(Boolean).join(' and ');
       onStatus(`Fixing ${what} you don't know yet…`);
@@ -75,7 +83,23 @@ export async function generateStory({ level, options, ask, analyze, onStatus = (
       story.review = { error: e.message || String(e) };
     }
   }
-  return { story, res, message: doneMessage(story, res) };
+  if (count) story = { ...story, contexts: await writeContexts(story.text, ask, onStatus) };
+  const lines = paragraphs(story.text).length;
+  const short = count && lines < count ? ` Only ${lines} of ${count} sentences could be written with what you know so far.` : '';
+  return { story, res, message: doneMessage(story, res) + short };
+}
+
+/** One context line per sentence line, written from the final text. Never fatal: no contexts on failure. */
+async function writeContexts(text, ask, onStatus) {
+  const lines = paragraphs(text);
+  onStatus('Adding context lines…');
+  try {
+    const r = await ask(contextPrompt(lines), { schema: CONTEXT_SCHEMA, job: 'writer', maxTokens: 2000 });
+    const c = Array.isArray(r?.contexts) ? r.contexts.map((x) => String(x || '').trim()) : [];
+    return lines.map((_, i) => c[i] || '');
+  } catch {
+    return [];
+  }
 }
 
 export function doneMessage(story, res) {

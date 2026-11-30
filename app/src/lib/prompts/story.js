@@ -4,14 +4,10 @@ import { focusPoint } from '../level.js';
 import { KEEP_PARTICLES, allowedWords, grammarList, forbidden } from './shared.js';
 
 export const STORY_SCHEMA = {
-  type: 'object', additionalProperties: false, required: ['title', 'text', 'contexts', 'new_words', 'questions'],
+  type: 'object', additionalProperties: false, required: ['title', 'text', 'new_words', 'questions'],
   properties: {
     title: { type: 'string', description: 'Short Japanese title' },
     text: { type: 'string', description: 'The Japanese text. Paragraphs (or dialogue lines) separated by \\n.' },
-    contexts: {
-      type: 'array', items: { type: 'string' },
-      description: 'Sentences mode only: one short English context line per sentence, same order (who is speaking to whom, the situation). Never a translation. Empty for stories.',
-    },
     new_words: {
       type: 'array', description: 'Every word used that is not on the allowed list. Empty if none.',
       items: { type: 'object', additionalProperties: false, required: ['word', 'reading', 'meaning'], properties: { word: { type: 'string' }, reading: { type: 'string' }, meaning: { type: 'string' } } },
@@ -48,16 +44,18 @@ RULES
 5. Natural Japanese a native would write: short sentences, particles used with their real nuance (contrastive は, focus が, よ/ね stance). No furigana, no romaji.
 6. ${sent ? 'Keep every sentence simple and complete. No story needed.' : 'Give it a simple plot or point so it\'s enjoyable, not a list of sentences.'}
 7. ${sent ? 'questions must be an empty list.' : 'Write 3 short comprehension questions in Japanese using the same words and grammar, each with a short English answer.'}
-8. ${sent ? 'contexts: for each sentence, in the same order, one short English line saying who is speaking to whom and in what situation, e.g. "(You, telling a friend how you\'ve been lately)". Give enough to know who any dropped subject or topic is, but never translate or paraphrase the sentence.' : 'contexts must be an empty list.'}
 
-Return a Japanese title, the text (${sent ? 'one sentence per line' : 'paragraphs or dialogue lines separated by line breaks'}), ${sent ? 'one context line per sentence, ' : ''}every new word you used with its reading and meaning (empty list if none), and ${sent ? 'an empty questions list' : 'the 3 questions with short English answers'}.
+Return a Japanese title, the text (${sent ? 'one sentence per line' : 'paragraphs or dialogue lines separated by line breaks'}), every new word you used with its reading and meaning (empty list if none), and ${sent ? 'an empty questions list' : 'the 3 questions with short English answers'}.
 
 ALLOWED WORDS
 ${allowedWords(level)}`;
 }
 
-/** Minimal-edit repair of a previous attempt. */
-export function repairPrompt(level, prev, { badWords, badGrammar = [], pct }) {
+/**
+ * Minimal-edit repair of a previous attempt.
+ * count: Sentences mode; the fix must keep exactly this many sentences (replace, never delete).
+ */
+export function repairPrompt(level, prev, { badWords, badGrammar = [], pct, count = 0 }) {
   const gram = badGrammar.filter((l) => l !== MISSING_PARTICLE), no = forbidden(level);
   const lines = [
     badWords.length && `WORDS TO REMOVE: ${badWords.join('、')}`,
@@ -69,16 +67,18 @@ export function repairPrompt(level, prev, { badWords, badGrammar = [], pct }) {
 
 ${lines}
 
-Edit the text minimally: rewrite only the sentences containing those words or grammar, using only ALLOWED WORDS (plus particles, numbers and names) and only this grammar: ${grammarList(level)}. Keep everything else exactly the same. If a sentence can't be saved with allowed words, change what happens in it or drop it, as long as the story still makes sense. ${KEEP_PARTICLES}
+Edit the text minimally: rewrite only the sentences containing those words or grammar, using only ALLOWED WORDS (plus particles, numbers and names) and only this grammar: ${grammarList(level)}. Keep everything else exactly the same. ${count
+    ? `These are ${count} unconnected sentences, one per line, and the result must still have exactly ${count} lines. If a sentence can't be saved with allowed words and grammar, replace it with a different simple, natural sentence that can. Never delete a line.${prev.text.split('\n').filter((l) => l.trim()).length < count ? ` The text currently has fewer than ${count} lines: add new sentences until it has ${count}.` : ''}`
+    : 'If a sentence can\'t be saved with allowed words, change what happens in it or drop it, as long as the story still makes sense.'} ${KEEP_PARTICLES}
 ${pct ? `The learner allows up to ${pct}% new words; list any you keep in new_words.` : 'Do not keep or add any word that is not allowed. new_words must be an empty list.'}
-Keep the title and questions unless they contain removed words.${prev.contexts?.length ? ' Keep one sentence per line and return contexts with one line per sentence (same order; update a line only if you changed what its sentence is about).' : ' contexts must be an empty list.'}
+Keep the title and questions unless they contain removed words.
 
 TITLE: ${prev.title}
 TEXT:
 ${prev.text}
 
 QUESTIONS:
-${(prev.questions || []).map((q) => `${q.q} (${q.a})`).join('\n')}${prev.contexts?.length ? `\n\nCONTEXTS (one per line):\n${prev.contexts.join('\n')}` : ''}
+${(prev.questions || []).map((q) => `${q.q} (${q.a})`).join('\n')}
 
 ALLOWED WORDS
 ${allowedWords(level)}`;
