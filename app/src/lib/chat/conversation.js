@@ -12,11 +12,14 @@ export const setHist = (role, h) => save(histKey(role), h.slice(-MAX_SAVED));
 export const addCost = (role, usd) => save(costKey(role), load(costKey(role), 0) + usd);
 export const clearChat = (role) => { save(histKey(role), []); save(costKey(role), 0); };
 
-/** Adds the user's turn (or the hidden "you start" turn). The conversation must open with a user message. */
-export function withUserTurn(h, text) {
+/**
+ * Adds the user's turn (or the hidden "you start" turn). The conversation must open with a user message.
+ * extra: e.g. { ask: true, display } for a question sent from the Reader.
+ */
+export function withUserTurn(h, text, extra = {}) {
   if (text == null) return [...h, { role: 'user', content: START, hidden: true }];
   const base = !h.length || h[0].role !== 'user' ? [{ role: 'user', content: START, hidden: true }, ...h] : h;
-  return [...base, { role: 'user', content: text }];
+  return [...base, { role: 'user', content: text, ...extra }];
 }
 
 /** The messages to send: the most recent turns, starting with a user turn. */

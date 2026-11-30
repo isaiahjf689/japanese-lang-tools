@@ -127,6 +127,53 @@ describe('Reader', () => {
     await waitFor(() => expect(story.textContent).toBe('Copied'));
   });
 
+  it('notes color-code a sentence, save with the story, and can be deleted', async () => {
+    const c = open();
+    await screen.findByText(/Using/);
+    await paste(c, '今日は寒いです。本が好きです。');
+    fireEvent.click(screen.getAllByLabelText('Note on this sentence')[1]);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Note on this sentence' }), { target: { value: 'why が?' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Blue' }));
+    fireEvent.click(screen.getByText('Save'));
+    const noted = c.container.querySelectorAll('.sl')[1];
+    expect(noted.className).toContain('note-blue');
+    expect(noted.textContent).toContain('✎ why が?');
+    expect(get('rd-lib')[0].notes).toEqual({ 1: { text: 'why が?', color: 'blue' } });
+
+    fireEvent.click(screen.getByText('Story note'));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Note on the whole story' }), { target: { value: 'reread tomorrow' } });
+    fireEvent.click(screen.getByText('Save'));
+    expect(get('rd-lib')[0].notes.story).toEqual({ text: 'reread tomorrow', color: 'yellow' });
+
+    fireEvent.click(screen.getByText('✎ why が?'));
+    fireEvent.click(screen.getByText('Delete'));
+    expect(c.container.querySelectorAll('.sl')[1].className).not.toContain('noted');
+    expect(Object.keys(get('rd-lib')[0].notes)).toEqual(['story']);
+  });
+
+  it('Ask tutor sends the sentence and note to the tutor, answered in English', async () => {
+    set('rd-key-anthropic', 'k');
+    ai.reply = () => ({ content: [{ type: 'text', text: 'Here が marks what you like.' }], usage: {} });
+    const c = open();
+    await screen.findByText(/Using/);
+    await paste(c, '今日は寒いです。本が好きです。');
+    fireEvent.click(screen.getAllByLabelText('Note on this sentence')[1]);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Note on this sentence' }), { target: { value: 'why が?' } });
+    fireEvent.click(screen.getByText('Ask tutor'));
+    await waitFor(() => expect(location.hash).toBe('#chat'));
+    await screen.findByText('Here が marks what you like.');
+    const sent = ai.calls.at(-1).body;
+    expect(sent.model).toBe('claude-sonnet-5-5');
+    expect(sent.max_tokens).toBe(1500);
+    expect(sent.system[0].text).toContain('READING QUESTIONS');
+    expect(sent.messages.at(-1).content[0].text).toMatch(/^\[Reading question\][\s\S]*本が好きです。[\s\S]*why が\?/);
+    expect(screen.getByText('Reading question')).toBeTruthy();
+    expect(get('ch-role')).toBe('tutor');
+    expect(get('ch-ask')).toBe(null);
+    expect(get('ch-hist-tutor').at(-1)).toMatchObject({ role: 'assistant', english: true });
+    expect(get('rd-lib')[0].notes[1].text).toBe('why が?'); // the note is kept
+  });
+
   it('shows a clear error without a key', async () => {
     open();
     await screen.findByText(/Using/);

@@ -14,6 +14,8 @@ A React app (installable as a PWA) with three pages: **Reader**, **Chat** and **
 - An AI writes the text; it's tokenized in the browser (kuromoji) and checked word by word and form by form. Unknown words and unchecked grammar trigger up to two minimal repairs by the reviewer model.
 - Optional naturalness check: a second model edits for native phrasing; edits that would add unknown words or grammar are undone.
 - Tap a word for reading, meaning and Kaishi/WK position; 訳 reveals a line's English (fetched once, saved with the story). Furigana, highlighting, text-to-speech.
+- Notes: ✎ on any sentence (or Story note) adds a color-coded note, saved with the story. **Ask tutor** sends the sentence or story plus your note to the Tutor chat, which answers in English.
+- Switching tabs keeps your place; if the app is closed, it reopens the story you were reading where you left off.
 - Every story is saved automatically. After reading: coverage, lookups, speed, comprehension questions, a difficulty rating and level-up tips.
 
 **Chat** (`#chat`): tutor, friend or girlfriend, each limited to your words and grammar, with tap-to-define replies, per-role history, prompt caching (Anthropic) and a running cost estimate.

@@ -20,6 +20,12 @@ NOTES: After every message of mine, add notes. If I made any mistake, show the c
 };
 export const ROLE_IDS = Object.keys(ROLES);
 
+/** Marks a question sent from the Reader; the tutor answers it in English. */
+export const READING_QUESTION = '[Reading question]';
+
+const READING_RULES = `READING QUESTIONS
+If my message starts with ${READING_QUESTION}, I'm asking about a sentence or story from my graded reader. For that one reply only, step out of the role and the language rules: answer in English, clearly and concisely, in plain text with no markdown. Explain what I asked about (meaning, grammar, particles, nuance, word choice, whether it sounds natural), quoting Japanese where it helps. Don't use the --- format for it. After that, go back to normal.`;
+
 /** Hidden first message so the AI opens the conversation. */
 export const START = '(Start our conversation with a short greeting and a simple question, in character.)';
 
@@ -39,6 +45,8 @@ LANGUAGE RULES
 
 FORMAT
 Write your Japanese reply first. If you have notes, add a line with only --- and then the English notes. Never put English above the ---.
+
+${READING_RULES}
 
 ALLOWED WORDS
 ${allowedWords(level)}`;

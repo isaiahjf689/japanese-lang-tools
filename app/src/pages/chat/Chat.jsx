@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useStored } from '../../lib/storage.js';
+import { load, save, useStored } from '../../lib/storage.js';
 import { useLevel } from '../../lib/level.js';
 import { chatCall } from '../../lib/ai/index.js';
 import { costOf } from '../../lib/models.js';
@@ -11,7 +11,7 @@ import ModelPicker from '../../components/ModelPicker.jsx';
 import WordPopup from '../../components/WordPopup.jsx';
 import Message from './Message.jsx';
 
-export default function Chat({ data, error }) {
+export default function Chat({ data, error, active = true }) {
   const level = useLevel(data);
   const [role, setRole] = useStored('ch-role', 'tutor');
   const [hist] = useStored(histKey(role), []);
@@ -24,23 +24,27 @@ export default function Chat({ data, error }) {
   const [word, setWord] = useState(null);
   const thread = useRef(null), box = useRef(null);
 
-  useEffect(() => { const t = thread.current; if (t) t.scrollTop = t.scrollHeight; }, [hist, busy, err]);
+  useEffect(() => { const t = thread.current; if (t) t.scrollTop = t.scrollHeight; }, [hist, busy, err, active]);
   useEffect(() => { setWord(null); setErr(''); }, [role]);
   useEffect(() => { const t = box.current; if (t) { t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; } }, [input]);
 
-  async function send(start) {
+  /**
+   * start: let the AI open the chat. ask: a question from the Reader ({ content, display }),
+   * which goes to the tutor and is answered in English.
+   */
+  async function send(start, ask = null) {
     if (busy || !level) return;
-    const text = input.trim();
+    const text = ask ? ask.content : input.trim();
     if (!start && !text) return;
-    const r = role;
-    const h = withUserTurn(getHist(r), start ? null : text);
+    const r = ask ? 'tutor' : role;
+    const h = withUserTurn(getHist(r), start ? null : text, ask ? { ask: true, display: ask.display } : {});
     setHist(r, h);
-    if (!start) setInput('');
+    if (!start && !ask) setInput('');
     setErr('');
     setBusy(true);
     try {
-      const reply = await chatCall(r, systemPrompt(level, r, +pct), toSend(h));
-      setHist(r, [...getHist(r), { role: 'assistant', content: reply.text.trim() || '…' }]);
+      const reply = await chatCall(r, systemPrompt(level, r, +pct), toSend(h), ask ? { maxTokens: 1500 } : {});
+      setHist(r, [...getHist(r), { role: 'assistant', content: reply.text.trim() || '…', ...(ask ? { english: true } : {}) }]);
       const c = costOf(reply.model, reply.usage);
       if (c != null) addCost(r, c);
     } catch (e) {
@@ -50,9 +54,18 @@ export default function Chat({ data, error }) {
     setBusy(false);
   }
 
+  // A question handed over from the Reader: send it once, as soon as the word list is loaded.
+  useEffect(() => {
+    if (!level || !active) return;
+    const ask = load('ch-ask', null);
+    if (!ask) return;
+    save('ch-ask', null);
+    send(false, ask);
+  }, [level, active]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const visible = hist.filter((m) => !m.hidden);
   return (
-    <div className="pg-chat">
+    <div className="pg-chat" hidden={!active}>
       <header className="top">
         <h1>Chat</h1>
         <div className="roles" role="group" aria-label="Role">

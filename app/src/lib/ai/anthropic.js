@@ -42,7 +42,8 @@ export async function complete({ key, model }, { prompt, schema = null, maxToken
 }
 
 /** Multi-turn chat with prompt caching on the system prompt and the latest message. */
-export async function chat({ key, model }, { system, messages, maxTokens = 700 }) {
+export async function chat({ key, model }, { system, messages, maxTokens }) {
+  maxTokens = maxTokens || 700;
   const msgs = messages.map((m, i) => ({
     role: m.role,
     content: i === messages.length - 1 ? [{ type: 'text', text: m.content, cache_control: { type: 'ephemeral' } }] : m.content,

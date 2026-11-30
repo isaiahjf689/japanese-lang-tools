@@ -1,5 +1,6 @@
 // Hash routing: #reader (default), #chat, #settings. Hash URLs work on GitHub Pages with no server config.
-import { useEffect, useState } from 'react';
+// Each tab keeps its own scroll position.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export const ROUTES = [['reader', 'Reader'], ['chat', 'Chat'], ['settings', 'Settings']];
 const IDS = ROUTES.map(([id]) => id);
@@ -11,10 +12,16 @@ export const routeFromHash = (hash) => {
 
 export function useRoute() {
   const [route, setRoute] = useState(() => routeFromHash(location.hash));
+  const current = useRef(route), scroll = useRef({});
   useEffect(() => {
-    const onHash = () => { setRoute(routeFromHash(location.hash)); window.scrollTo(0, 0); };
+    const onHash = () => {
+      scroll.current[current.current] = window.scrollY; // remember where we were on the tab we're leaving
+      current.current = routeFromHash(location.hash);
+      setRoute(current.current);
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+  useLayoutEffect(() => { window.scrollTo(0, scroll.current[route] || 0); }, [route]);
   return route;
 }
