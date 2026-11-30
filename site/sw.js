@@ -1,5 +1,5 @@
 // Bump VERSION whenever you change any file here so installed copies pick up the update.
-const VERSION = 'jptools-v19';
+const VERSION = 'jptools-v20';
 const FILES = ['./', 'index.html', 'reader.html', 'chat.html', 'tok-worker.js', 'vendor/kuromoji.js', 'wanikanify.html', 'data.json', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 // Third-party hosts whose files are safe to cache (libraries and fonts). Everything else,
