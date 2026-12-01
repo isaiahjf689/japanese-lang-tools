@@ -82,3 +82,15 @@ describe('tap to define', () => {
     expect(tabenai.sources.at(-1).meanings[0]).toBe('to eat');
   });
 });
+
+describe('lesson text for summaries', async () => {
+  const { lessonText, summaryPrompt } = await import('../../src/lib/guide/summary.js');
+  it('keeps headings, examples, boxes and tables', () => {
+    const t = lessonText(read('3.6.json').blocks);
+    expect(t).toContain('## 3.6.1 Conjugating verbs into the negative');
+    expect(t).toContain('アリスは食べない。 / As for Alice, does not eat.');
+    expect(t).toContain('Table: Negative form conjugation examples');
+    expect(t).toContain('[Conjugation rules for negative verbs]');
+    expect(summaryPrompt({ id: '3.6', title: 'Negative Verbs', blocks: [] })).toMatch(/patterns.*key_points.*you_can_now/s);
+  });
+});
