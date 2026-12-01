@@ -1,0 +1,124 @@
+/* Guide: a calm, book-like reader in the app's paper + sumi + vermilion palette. */
+.pg-guide { max-width: 760px; --gfs: 17px; --hlc: light-dark(#c2560c, #f5a35b); --tint: light-dark(#fbefe9, #2a1d19); }
+.pg-guide.gsize-0 { --gfs: 15px } .pg-guide.gsize-2 { --gfs: 19px } .pg-guide.gsize-3 { --gfs: 21px }
+.pg-guide .num { font-variant-numeric: tabular-nums; color: var(--red); font-weight: 700; margin-right: .5em }
+.pg-guide .g-kicker { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mute) }
+.pg-guide .g-loading, .pg-guide .g-err { color: var(--mute); padding: 40px 0; text-align: center }
+
+/* Contents */
+.g-hero { padding: 8px 0 18px }
+.g-hero h1 { font-size: clamp(30px, 7vw, 42px); margin: 4px 0 6px }
+.g-sub { color: var(--mute); margin: 0 0 14px }
+.g-progress { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--mute) }
+.g-bar { flex: 1; height: 6px; border-radius: 99px; background: var(--chip); overflow: hidden }
+.g-bar span { display: block; height: 100%; background: var(--red); border-radius: 99px; transition: width .4s }
+.g-resume { display: grid; gap: 2px; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 14px; padding: 14px 16px; margin: 4px 0 18px }
+.g-resume-k { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--red) }
+.g-resume-t { font-size: 19px; font-weight: 700; line-height: 1.35 }
+.g-resume-c { font-size: 13px; color: var(--mute) }
+.g-search { width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; min-height: 46px; margin-bottom: 22px }
+.g-ch { margin-bottom: 22px }
+.g-ch-h { display: flex; gap: 14px; align-items: center; margin-bottom: 8px }
+.g-ch-n { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--ink); color: var(--bg); font-size: 22px; font-weight: 900 }
+.g-ch-h h2 { font-size: 20px; margin: 0; line-height: 1.2 }
+.g-ch-p { font-size: 12px; color: var(--mute) }
+.g-ls { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
+.g-ls li + li { border-top: 1px solid var(--line) }
+.g-ls a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; padding: 12px 14px; min-height: 52px; color: var(--ink); text-decoration: none; font-size: 15px; line-height: 1.4 }
+.g-ls a:active { background: var(--chip) }
+.g-ls .num { min-width: 2.6em }
+.g-ck { color: var(--mute); font-size: 18px; padding-left: 8px }
+.g-ls a.done .g-ck { color: #2f9e57; font-weight: 700 }
+.g-ls a.done .g-lt { color: var(--mute) }
+.g-credit { font-size: 12px; color: var(--mute); border-top: 1px solid var(--line); margin-top: 26px; padding-top: 10px; line-height: 1.5 }
+
+/* Lesson */
+.g-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px }
+.g-back { text-decoration: none; font-weight: 700; color: var(--red); min-height: 44px; display: inline-flex; align-items: center }
+.g-size { display: flex; gap: 6px }
+.g-size button { font: 700 14px system-ui, sans-serif; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; min-width: 44px; min-height: 40px; cursor: pointer }
+.g-size button:disabled { opacity: .4 }
+.g-lesson h1 { font-size: clamp(26px, 6.4vw, 36px); line-height: 1.2; margin: 6px 0 14px; text-wrap: balance }
+.g-toc { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none }
+.g-toc button { flex: none; font: 600 13px system-ui, sans-serif; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 0 12px; min-height: 36px; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer }
+.g-toc .num { margin-right: .35em }
+
+.g-body { font-size: var(--gfs); line-height: 1.8 }
+.g-body h3 { font-size: 1.25em; line-height: 1.35; margin: 2em 0 .6em; padding-top: .9em; border-top: 1px solid var(--line); scroll-margin-top: 70px }
+.g-body h3:first-child { margin-top: .6em; border-top: 0; padding-top: 0 }
+.g-body p { margin: 0 0 1em; white-space: pre-line }
+.g-body .lbl { font-size: .72em; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--red); margin: 1.6em 0 .5em }
+.g-body .hl { color: var(--hlc); font-weight: 600 }
+.g-body strong { font-weight: 700 }
+.g-body a { color: var(--red); text-underline-offset: 3px }
+
+/* Examples and other numbered lists */
+.g-body .items { margin: 0 0 1.2em; padding: 0; list-style: none; counter-reset: it }
+.g-body ol.items { counter-reset: it calc(var(--start, 1) - 1) }
+.g-body .items > li { position: relative; padding: .45em 0 .45em 2.3em; border-bottom: 1px dashed var(--line) }
+.g-body .items > li:last-child { border-bottom: 0 }
+.g-body ol.items > li { counter-increment: it }
+.g-body ol.items > li::before { content: counter(it); position: absolute; left: 0; top: .62em; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--chip); color: var(--mute); font: 700 .7em/1.6em system-ui, sans-serif; text-align: center; transform: scale(1.25); transform-origin: left top }
+.g-body ul.items > li::before { content: ""; position: absolute; left: .55em; top: 1.15em; width: 6px; height: 6px; border-radius: 50%; background: var(--red) }
+.g-body .ln { display: block }
+.g-body .ln.jp { font-size: 1.12em; line-height: 1.7 }
+.g-body .ln.sub { color: var(--mute); font-size: .92em; line-height: 1.55 }
+
+/* Vocabulary cards */
+.g-body .vocab { list-style: none; margin: 0 0 1.4em; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px }
+.g-body .vocab li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .55em .8em .6em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5em; line-height: 1.45 }
+.g-body .vw { font-size: 1.2em; font-weight: 700 }
+.g-body .vr { font-size: .8em; color: var(--mute) }
+.g-body .vt { font: 700 .62em/1.7 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; color: var(--red); background: var(--tint); border-radius: 6px; padding: 0 .5em; align-self: center }
+.g-body .vm { flex-basis: 100%; font-size: .9em }
+.g-body .vn { flex-basis: 100%; font-size: .8em; color: var(--mute) }
+
+/* Rule boxes */
+.g-body .box { background: var(--tint); border-radius: 14px; border-left: 4px solid var(--red); padding: .9em 1em .4em; margin: 1.4em 0 }
+.g-body .box-t { display: inline-block; font: 700 .72em/1.4 system-ui, sans-serif; letter-spacing: .04em; color: var(--bg); background: var(--ink); border-radius: 6px; padding: .3em .7em; margin-bottom: .6em }
+.g-body .box p:last-child, .g-body .box .items:last-child { margin-bottom: .4em }
+.g-body .box .items > li { border-bottom-color: color-mix(in srgb, var(--red) 18%, transparent) }
+
+/* Tables */
+.g-body .tbl { margin: 1.4em 0; }
+.g-body .tbl figcaption { font-size: .8em; font-weight: 700; color: var(--mute); margin-bottom: .4em; text-align: center }
+.g-body .tbl-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card) }
+.g-body table { border-collapse: collapse; width: 100%; font-size: .92em; line-height: 1.5 }
+.g-body th, .g-body td { padding: .45em .7em; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap }
+.g-body tr:last-child > * { border-bottom: 0 }
+.g-body th { background: var(--tint); font-weight: 700 }
+.g-body td + td, .g-body th + td, .g-body td + th, .g-body th + th { border-left: 1px solid var(--line) }
+
+.g-end { height: 1px }
+.g-pn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 30px 0 10px }
+.g-pn a { display: grid; gap: 2px; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 14px; font-weight: 600; line-height: 1.35 }
+.g-pn a span { font-size: 12px; color: var(--red); font-weight: 700 }
+.g-pn .g-next { text-align: right }
+
+/* Tappable words */
+.gw { cursor: pointer; border-radius: 4px; transition: background .12s }
+.gw:active { background: var(--tint) }
+@media (hover: hover) { .gw:hover { background: var(--chip) } }
+.gw.on { background: var(--tint); box-shadow: inset 0 -2px 0 var(--red) }
+.gw:focus-visible { outline: 2px solid var(--red); outline-offset: 1px }
+
+/* Word card */
+.wcard { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100vw - 20px)); max-height: 55dvh; overflow-y: auto; z-index: 60; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px 12px; box-shadow: 0 18px 50px rgba(0, 0, 0, .28) }
+@media (prefers-reduced-motion: no-preference) { .wcard { animation: wcin .18s ease-out } @keyframes wcin { from { opacity: 0; transform: translate(-50%, 14px) } } }
+.wc-x { position: absolute; top: 6px; right: 6px; background: none; border: 0; color: var(--mute); font-size: 24px; min-width: 44px; min-height: 44px; cursor: pointer }
+.wc-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding-right: 40px }
+.wc-w { font-size: 30px; font-weight: 700; line-height: 1.2 }
+.wc-r { font-size: 16px; color: var(--mute) }
+.wc-copy { font: 700 12px system-ui, sans-serif; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; min-height: 30px; padding: 0 10px; cursor: pointer; align-self: center }
+.wc-meta { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--mute); margin: 4px 0 6px; min-height: 4px }
+.wc-pos { font: 700 11px/1.8 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; background: var(--chip); border-radius: 6px; padding: 0 .55em }
+.wc-src { border-top: 1px solid var(--line); padding: 8px 0 }
+.wc-l { display: inline-block; font: 700 11px/1.8 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; border-radius: 6px; padding: 0 .55em; margin-right: 6px; color: #fff }
+.wc-this { background: var(--red) } .wc-your { background: #2f9e57 } .wc-dictionary { background: #4f63c6 }
+.wc-r2 { font-size: 14px; color: var(--mute) }
+.wc-src ol { margin: 4px 0 0; padding-left: 1.3em; font-size: 15px; line-height: 1.5 }
+.wc-m { font-size: 16px; line-height: 1.5; margin-top: 4px }
+.wc-none { color: var(--mute); border-top: 1px solid var(--line); padding-top: 8px }
+.wc-tags { font-size: 12px; color: var(--mute); margin-top: 2px }
+.wc-credit { font-size: 10.5px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 6px }
+@media (max-width: 600px) { .g-body th, .g-body td { padding: .4em .45em } }

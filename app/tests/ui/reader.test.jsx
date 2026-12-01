@@ -19,7 +19,7 @@ describe('Reader', () => {
   it('defaults to sentences below story-ready grammar, with a one-tap switch back', async () => {
     set('vl-gram2', BASIC);
     open();
-    await screen.findByText(/Using/);
+    await screen.findByText((_, el) => el?.matches?.('.pg-reader .level') && /Using Kaishi/.test(el.textContent));
     expect(screen.getByLabelText('Type').value).toBe('sentences');
     expect(screen.getByLabelText('Length').options[0].textContent).toBe('Short (8 sentences)');
     expect(screen.getByText(/Focus: です/)).toBeTruthy();
@@ -33,14 +33,14 @@ describe('Reader', () => {
   it('defaults to a story once verbs, を and に are checked', async () => {
     set('vl-gram2', STORY_READY);
     open();
-    await screen.findByText(/Using/);
+    await screen.findByText((_, el) => el?.matches?.('.pg-reader .level') && /Using Kaishi/.test(el.textContent));
     expect(screen.getByLabelText('Type').value).toBe('story');
   });
 
   it('reads pasted text: coverage, tap-to-define, finish, rate, saved', async () => {
     set('vl-gram2', BASIC);
     const c = open();
-    await screen.findByText(/Using/);
+    await screen.findByText((_, el) => el?.matches?.('.pg-reader .level') && /Using Kaishi/.test(el.textContent));
     await paste(c, '今日は寒いです。');
     expect(c.container.querySelector('.seal b').textContent).toBe('50%');
     expect(c.container.querySelector('.w.off').textContent).toContain('寒い');
@@ -65,7 +65,7 @@ describe('Reader', () => {
 
   it('meanings need a key, then load once and are saved with the story', async () => {
     const c = open();
-    await screen.findByText(/Using/);
+    await screen.findByText((_, el) => el?.matches?.('.pg-reader .level') && /Using Kaishi/.test(el.textContent));
     await paste(c, '今日は寒いです。本が好きです。');
     fireEvent.click(screen.getAllByLabelText('Show meaning')[0]);
     await screen.findByText(/to see meanings/);
@@ -88,7 +88,7 @@ describe('Reader', () => {
       ? { title: '朝', text: '今日は寒いです。', new_words: [], questions: [] }
       : { title: '朝', text: '今日は元気です。', new_words: [], questions: [] });
     const c = open();
-    await screen.findByText(/Using/);
+    await screen.findByText((_, el) => el?.matches?.('.pg-reader .level') && /Using Kaishi/.test(el.textContent));
     fireEvent.click(screen.getByText('Generate story'));
     await screen.findByText('Done. Every word and grammar point is on your list.');
     expect(ai.calls.map((x) => x.body.model)).toEqual(['claude-haiku-5-5', 'claude-sonnet-5-5']);
@@ -107,7 +107,7 @@ describe('Reader', () => {
       return tool({ title: '練習', text: eight.join('\n'), new_words: [], questions: [] });
     };
     const c = open();
-    await screen.findByText(/Using/);
+    await screen.findByText((_, el) => el?.matches?.('.pg-reader .level') && /Using Kaishi/.test(el.textContent));
     fireEvent.click(screen.getByText('Generate story'));
     await waitFor(() => expect(book(c)).toBeTruthy());
     expect([...c.container.querySelectorAll('.ctx')].map((x) => x.textContent).slice(0, 2)).toEqual(['(You, telling a friend how you’ve been)', '(You, talking about hobbies)']);
@@ -133,7 +133,7 @@ describe('Reader', () => {
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const c = open();
-    await screen.findByText(/Using/);
+    await screen.findByText((_, el) => el?.matches?.('.pg-reader .level') && /Using Kaishi/.test(el.textContent));
     await paste(c, '今日は寒いです。本が好きです。');
     const second = screen.getAllByLabelText('Copy sentence')[1];
     fireEvent.click(second);
@@ -150,7 +150,7 @@ describe('Reader', () => {
 
   it('notes color-code a sentence, save with the story, and can be deleted', async () => {
     const c = open();
-    await screen.findByText(/Using/);
+    await screen.findByText((_, el) => el?.matches?.('.pg-reader .level') && /Using Kaishi/.test(el.textContent));
     await paste(c, '今日は寒いです。本が好きです。');
     fireEvent.click(screen.getAllByLabelText('Note on this sentence')[1]);
     fireEvent.change(screen.getByRole('textbox', { name: 'Note on this sentence' }), { target: { value: 'why が?' } });
@@ -176,7 +176,7 @@ describe('Reader', () => {
     set('rd-key-anthropic', 'k');
     ai.reply = () => ({ content: [{ type: 'text', text: 'Here が marks what you like.' }], usage: {} });
     const c = open();
-    await screen.findByText(/Using/);
+    await screen.findByText((_, el) => el?.matches?.('.pg-reader .level') && /Using Kaishi/.test(el.textContent));
     await paste(c, '今日は寒いです。本が好きです。');
     fireEvent.click(screen.getAllByLabelText('Note on this sentence')[1]);
     fireEvent.change(screen.getByRole('textbox', { name: 'Note on this sentence' }), { target: { value: 'why が?' } });
@@ -197,7 +197,7 @@ describe('Reader', () => {
 
   it('shows a clear error without a key', async () => {
     open();
-    await screen.findByText(/Using/);
+    await screen.findByText((_, el) => el?.matches?.('.pg-reader .level') && /Using Kaishi/.test(el.textContent));
     expect(screen.getByText(/Add your API key on the Settings page to generate stories/)).toBeTruthy();
   });
 });

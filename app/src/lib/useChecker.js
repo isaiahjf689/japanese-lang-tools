@@ -25,12 +25,9 @@ export function useAnalyze(data, level) {
   }, [data, level]);
 }
 
-/**
- * Word groups for a chat message, or null while tokenizing. Tokens are cached per text,
- * so changing the level re-checks instantly without re-tokenizing.
- */
+/** Tokens for a text, or null while tokenizing. Cached per text across the whole app. */
 const tokenCache = new Map();
-export function useGroups(text, data, level) {
+export function useTokens(text) {
   const [toks, setToks] = useState(() => tokenCache.get(text) || null);
   useEffect(() => {
     if (tokenCache.has(text)) { setToks(tokenCache.get(text)); return; }
@@ -41,5 +38,15 @@ export function useGroups(text, data, level) {
     }, () => {});
     return () => { live = false; };
   }, [text]);
+  void toks; // state only triggers the re-render; the cache is the source of truth (never stale for a new text)
+  return tokenCache.get(text) || null;
+}
+
+/**
+ * Word groups for a chat message, or null while tokenizing. Changing the level re-checks
+ * instantly without re-tokenizing.
+ */
+export function useGroups(text, data, level) {
+  const toks = useTokens(text);
   return useMemo(() => (toks && data && level ? groupTokens(toks, { level, dict: data.all }) : null), [toks, data, level]);
 }

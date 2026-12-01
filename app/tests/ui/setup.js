@@ -1,6 +1,7 @@
 // Browser shims for page tests: a Worker that runs kuromoji in-process, data.json from disk, and an AI fetch hook.
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import { cleanup, configure } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import { rows, getTokenizer } from '../helpers.js';
 
 class TokWorker {
@@ -29,6 +30,10 @@ beforeEach(() => {
   vi.stubGlobal('Worker', TokWorker);
   vi.stubGlobal('fetch', async (url, init) => {
     if (String(url).endsWith('data.json')) return { ok: true, json: async () => rows };
+    if (String(url).startsWith('guide/')) { // the real guide files
+      const f = new URL('../../public/' + String(url), import.meta.url);
+      return { ok: true, json: async () => JSON.parse(readFileSync(f, 'utf8')) };
+    }
     const body = JSON.parse(init.body);
     ai.calls.push({ url: String(url), body });
     const json = ai.reply(String(url), body);

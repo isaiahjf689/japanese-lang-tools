@@ -18,6 +18,8 @@ A React app (installable as a PWA) with three pages: **Reader**, **Chat** and **
 - Switching tabs keeps your place; if the app is closed, it reopens the story you were reading where you left off.
 - Every story is saved automatically. After reading: coverage, lookups, speed, comprehension questions, a difficulty rating and level-up tips.
 
+**Guide** (`#guide`): Tae Kim's *Japanese Grammar Guide*, word for word, laid out for reading on a phone: contents with read checkmarks and search, lessons with "on this page" jumps, vocabulary cards, rule boxes, tables, text size, and previous/next. Tap any Japanese word for a card with its meaning from the lesson's own vocabulary list, your deck (with Kaishi / WaniKani position) and JMdict. It remembers the open lesson and where you were in each one. See `THIRD-PARTY.md` for the guide's and JMdict's licenses.
+
 **Chat** (`#chat`): tutor, friend or girlfriend, each limited to your words and grammar, with tap-to-define replies, per-role history, prompt caching (Anthropic) and a running cost estimate.
 
 ## Code
@@ -49,6 +51,13 @@ npm ci
 npm run dev       # local dev server
 npm test          # all tests
 npm run build     # → dist/
+```
+
+Rebuilding the guide (only needed if the source changes):
+
+```
+python3 scripts/extract-guide.py grammar_guide.pdf public/guide     # needs: pip install pymupdf
+node scripts/build-guide-dict.mjs <path to @johnmorrisdotca/jisho package> public/guide
 ```
 
 `data.json` rows are `[word, reading, meaning, kaishi_index, wk_level, part_of_speech]`. Parts of speech were tagged automatically, so a few may be wrong.
