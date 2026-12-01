@@ -12,7 +12,7 @@ const dict = read('dict.json').words;
 describe('extracted guide', () => {
   it('has every chapter and lesson', () => {
     expect(index.chapters.map((c) => c.title)).toEqual(['Introduction', 'The Writing System', 'Basic Grammar', 'Essential Grammar', 'Special Expressions', 'Advanced Topics']);
-    expect(flatLessons(index)).toHaveLength(65);
+    expect(flatLessons(index)).toHaveLength(70);
     expect(index.license).toMatch(/NonCommercial-ShareAlike/);
   });
 
@@ -125,7 +125,61 @@ describe('practice pages', async () => {
     // the whole answer, うん included, works too; female answers drop だ
     expect(isCorrect('うん、友達。', qa.items[0].a, qa.items[0].pre)).toBe(true);
     expect(isCorrect('友達だ', qa.items[0].a, qa.items[0].pre)).toBe(false);
-    expect(normalize('ＡＢ　だ。')).toBe('ABだ');
+    expect(normalize('ＡＢ　だ。')).toBe('abだ');
   });
 });
 
+
+describe('3.3 particle exercises', async () => {
+  const { isCorrect } = await import('../../src/lib/guide/drill.js');
+  const drills = read('3.3-ex.json').blocks.filter((b) => b.t === 'drill');
+
+  it('sits right after 3.3, with all three exercises', () => {
+    const ids = flatLessons(index).map((l) => l.id);
+    expect(ids[ids.indexOf('3.3') + 1]).toBe('3.3-ex');
+    expect(drills.map((d) => d.items.length)).toEqual([10, 6, 10]);
+  });
+
+  it('checks sentences and particle blanks', () => {
+    const [one, two, three] = drills;
+    expect(isCorrect('これは何？', one.items[3].a)).toBe(true);
+    expect(isCorrect('これはなん', one.items[3].a)).toBe(true);
+    expect(isCorrect('これが何', one.items[3].a)).toBe(false);
+    expect(isCorrect('も', two.items[0].a, two.items[0].pre, two.items[0].post)).toBe(true);
+    expect(isCorrect('今日は雨だ。昨日も雨だった。', two.items[0].a, two.items[0].pre, two.items[0].post)).toBe(true);
+    expect(isCorrect('は', two.items[0].a, two.items[0].pre, two.items[0].post)).toBe(false);
+    expect(three.items.map((it) => it.a[0]).join('')).toBe('はがははもははがはは');
+  });
+});
+
+describe('3.4–3.7 exercises', async () => {
+  const { isCorrect } = await import('../../src/lib/guide/drill.js');
+  const drills = (id) => read(`${id}.json`).blocks.filter((b) => b.t === 'drill');
+  const item = (id, d, q) => drills(id)[d].items.find((it) => it.q === q);
+
+  it('each practice page follows its lesson', () => {
+    const ids = flatLessons(index).map((l) => l.id);
+    for (const n of ['3.4', '3.5', '3.6', '3.7']) expect(ids[ids.indexOf(n) + 1]).toBe(`${n}-ex`);
+  });
+
+  it('adjectives: n/a for i-adjective declaratives, いい → よ', () => {
+    const [conj, sent] = drills('3.4-ex');
+    expect(conj.items).toHaveLength(52);
+    expect(isCorrect('N/A', conj.items[0].a)).toBe(true); // 面白い declarative
+    expect(isCorrect('いいくない', conj.items[29].a)).toBe(false);
+    expect(isCorrect('よくない', conj.items[29].a)).toBe(true);
+    expect(isCorrect('静かだ', conj.items[32].a)).toBe(true);
+    expect(sent.items.filter((it) => it.a)).toHaveLength(12);
+  });
+
+  it('verbs: classification, negative, past, past negative', () => {
+    expect(item('3.5-ex', 0, '入る').a).toEqual(['u-verb']);
+    expect(item('3.5-ex', 0, '来る').a).toEqual(['exception']);
+    expect(isCorrect('こない', item('3.6-ex', 0, '来る').a)).toBe(true);
+    expect(isCorrect('買わない', item('3.6-ex', 0, '買う').a)).toBe(true);
+    expect(isCorrect('行った', item('3.7-ex', 0, '行く').a)).toBe(true);
+    expect(isCorrect('行いた', item('3.7-ex', 0, '行く').a)).toBe(false);
+    expect(isCorrect('泳いだ', item('3.7-ex', 0, '泳ぐ').a)).toBe(true);
+    expect(isCorrect('死ななかった', item('3.7-ex', 1, '死ぬ').a)).toBe(true);
+  });
+});

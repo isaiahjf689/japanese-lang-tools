@@ -10,18 +10,20 @@ export const lessonNum = (id) => String(id || '').replace(/-ex$/, '');
 export function normalize(s) {
   return String(s || '')
     .normalize('NFKC')
+    .toLowerCase()
     .replace(/[\s。、．，.,!?！？「」『』()（）・〜~]/g, '')
     .replace(/では/g, 'じゃ');
 }
 
 /**
- * Is this answer right? `pre` is the fixed text before the blank (e.g. 「うん、」), so typing the whole
- * sentence works too.
+ * Is this answer right? `pre` / `post` are the fixed text around the blank (e.g. 「うん、」 … 「。」),
+ * so typing the whole sentence works too.
  */
-export function isCorrect(input, answers, pre = '') {
+export function isCorrect(input, answers, pre = '', post = '') {
   let v = normalize(input);
-  const p = normalize(pre);
+  const p = normalize(pre), q = normalize(post);
   if (p && v.startsWith(p) && v !== p) v = v.slice(p.length);
+  if (q && v.endsWith(q) && v !== q) v = v.slice(0, -q.length);
   if (!v) return false;
   return answers.some((a) => normalize(a) === v);
 }

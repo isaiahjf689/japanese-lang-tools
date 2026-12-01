@@ -211,3 +211,14 @@
 .g-body .dr-score { flex: 1 1 100%; font: 700 14px system-ui, sans-serif; color: var(--mute) }
 .g-body .dr-foot .btn { min-height: 40px; font-size: 14px }
 .g-body .dr-lab { flex: none; white-space: nowrap; color: var(--mute) }
+.g-body .dr-row.short .dr-a { flex-wrap: wrap; row-gap: .3em }
+.g-body .dr-row.short .dr-fix { flex: 0 1 auto; white-space: normal }
+.g-body .dr-row.short input { flex: none; width: 3.4em; text-align: center; padding: .35em .2em }
+.g-body .dr-ans b { color: #2f9e57 }
+.g-body .dr-row.line { color: var(--ink) }
+.g-body .dr-row.pick .dr-a { flex-wrap: wrap }
+.g-body .dr-choices { display: flex; gap: 6px; flex-wrap: wrap }
+.g-body .dr-choices button { font: 700 13px system-ui, sans-serif; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; min-height: 38px; padding: 0 12px; cursor: pointer }
+.g-body .dr-choices button.on { border-color: var(--ink) }
+.g-body .dr-row.pick.ok button.on { border-color: #2f9e57; background: color-mix(in srgb, #2f9e57 14%, var(--bg)) }
+.g-body .dr-row.pick.bad button.on { border-color: var(--red); background: var(--new) }

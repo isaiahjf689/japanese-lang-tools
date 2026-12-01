@@ -9,7 +9,7 @@ it('contents → lesson → tap a word → card; the Guide tab returns to the op
   location.hash = '#guide';
   const { container } = render(<App />);
   await screen.findByRole('heading', { level: 1, name: 'Japanese Grammar Guide' });
-  expect(screen.getByText('0 / 65 read')).toBeTruthy();
+  expect(screen.getByText('0 / 70 read')).toBeTruthy();
   fireEvent.click(screen.getByText('Expressing State-of-Being'));
   await go('#guide/3.2');
   await screen.findByText('Declaring that something is so using', { exact: false });
@@ -36,7 +36,7 @@ const swipe = (el, [x0, y0], [x1, y1]) => {
 };
 
 it('swipe left / right moves between lessons; pulling down at the top opens the contents', async () => {
-  location.hash = '#guide/3.6';
+  location.hash = '#guide/3.6-ex';
   const { container } = render(<App />);
   await waitFor(() => expect(container.querySelector('.g-lesson h1')?.textContent).toContain('Negative Verbs'));
   const lesson = () => container.querySelector('.g-lesson');
@@ -47,7 +47,7 @@ it('swipe left / right moves between lessons; pulling down at the top opens the 
   await waitFor(() => expect(container.querySelector('.g-lesson h1')?.textContent).toContain('Past Tense'));
 
   swipe(lesson(), [100, 400], [260, 395]);
-  await waitFor(() => expect(location.hash).toBe('#guide/3.6'));
+  await waitFor(() => expect(location.hash).toBe('#guide/3.6-ex'));
   await go('#guide/3.6');
 
   // a sideways swipe on a table scrolls the table, nothing else
