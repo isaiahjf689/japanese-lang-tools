@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import CopyButton from './CopyButton.jsx';
+import { useDismiss } from '../lib/useDismiss.js';
 
 // Bottom sheet with a tapped word's reading, meaning and where it sits in Kaishi / WaniKani.
 const KIND = { known: 'On your list', new: 'New word', off: 'Not on your list', gram: 'Grammar' };
@@ -19,10 +21,12 @@ export function wordInfo(g, lookup) {
 }
 
 export default function WordPopup({ group, lookup, onClose }) {
+  const ref = useRef(null);
+  useDismiss(!!group, ref, onClose);
   if (!group) return null;
   const w = wordInfo(group, lookup);
   return (
-    <div className="pop" role="dialog" aria-live="polite">
+    <div className="pop" ref={ref} role="dialog" aria-live="polite">
       <button className="px" aria-label="Close" onClick={onClose}>×</button>
       <div className="phead">
         <span className="pw">{w.word}</span><span className="pr">{w.reading}</span>

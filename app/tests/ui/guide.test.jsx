@@ -94,3 +94,30 @@ it('My words rewrites only this page’s examples, keeps the original a tap away
   expect(container.querySelector('.g-body .mine-row')).toBe(null);
   expect(container.querySelector('.g-body').textContent).toContain('アリスは食べない。');
 });
+
+it('the word card closes on a tap outside it or a scroll, and switches on a tap on another word', async () => {
+  location.hash = '#guide/3.2';
+  const { container } = render(<App />);
+  await waitFor(() => expect(container.querySelectorAll('.g-body .vocab .gw').length).toBeGreaterThan(2));
+  const words = () => [...container.querySelectorAll('.g-body .vocab .gw')];
+  const card = () => container.querySelector('.wcard');
+  const pause = () => act(() => new Promise((r) => setTimeout(r, 5)));
+
+  fireEvent.click(words().find((w) => w.textContent === '学生'));
+  await pause();
+  fireEvent.pointerDown(card()); // tapping inside keeps it
+  expect(card()).toBeTruthy();
+  const other = words().find((w) => w.textContent === '元気');
+  fireEvent.pointerDown(other); fireEvent.click(other); // another word switches it
+  await waitFor(() => expect(card().getAttribute('aria-label')).toBe('Meaning of 元気'));
+  await pause();
+  fireEvent.pointerDown(container.querySelector('.g-body p')); // anywhere else closes it
+  expect(card()).toBe(null);
+
+  fireEvent.click(words().find((w) => w.textContent === '学生'));
+  await pause();
+  await act(async () => { window.scrollY = 10; window.dispatchEvent(new Event('scroll')); document.dispatchEvent(new Event('scroll')); });
+  expect(card()).toBeTruthy(); // a nudge doesn't count
+  await act(async () => { window.scrollY = 300; document.dispatchEvent(new Event('scroll')); });
+  expect(card()).toBe(null);
+});

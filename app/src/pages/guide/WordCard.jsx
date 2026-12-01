@@ -1,11 +1,15 @@
 // The card that pops up for a tapped word: the lesson's own definition, your deck, and the dictionary.
+import { useRef } from 'react';
 import CopyButton from '../../components/CopyButton.jsx';
+import { useDismiss } from '../../lib/useDismiss.js';
 
 export default function WordCard({ info, onClose }) {
+  const ref = useRef(null);
+  useDismiss(!!info, ref, onClose);
   if (!info) return null;
   const fromDict = info.sources.some((s) => s.label === 'Dictionary');
   return (
-    <div className="wcard" role="dialog" aria-label={`Meaning of ${info.word}`}>
+    <div className="wcard" ref={ref} role="dialog" aria-label={`Meaning of ${info.word}`}>
       <button className="wc-x" aria-label="Close" onClick={onClose}>×</button>
       <div className="wc-head">
         <span className="wc-w" lang="ja">{info.word}</span>
