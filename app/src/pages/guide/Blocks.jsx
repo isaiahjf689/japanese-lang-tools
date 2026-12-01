@@ -1,4 +1,5 @@
 // Renders a lesson's blocks: headings, labels, paragraphs, vocabulary, examples, rule boxes and tables.
+import { useState } from 'react';
 import JText, { JString, splitLines } from './JText.jsx';
 import { isVocabList, parseVocab, runsText } from '../../lib/guide/guide.js';
 
@@ -13,6 +14,22 @@ function Lines({ runs }) {
       <JText runs={l} />
     </span>
   ));
+}
+
+/** An example item: the "my words" version when there is one, with the original a tap away. */
+function Item({ runs, mine }) {
+  const [orig, setOrig] = useState(false);
+  if (!mine || mine.same) return <Lines runs={runs} />;
+  return (
+    <>
+      <span className="mine-row">
+        <span className="mine-txt"><Lines runs={mine.runs} /></span>
+        <button className={'orig-b' + (orig ? ' on' : '')} aria-label="Show the original sentence" aria-expanded={orig} onClick={() => setOrig(!orig)}>原</button>
+      </span>
+      {mine.still?.length > 0 && <span className="mine-still">Not on your list yet: {mine.still.join('、')}</span>}
+      {orig && <span className="orig"><span className="orig-k">Original</span><Lines runs={runs} /></span>}
+    </>
+  );
 }
 
 function VocabList({ block }) {
@@ -57,7 +74,9 @@ function Table({ block }) {
   );
 }
 
-export default function Blocks({ blocks }) {
+/** mine: { key → rewritten example } or null; path: key prefix for blocks inside boxes. */
+export default function Blocks({ blocks, mine = null, path = '' }) {
+  const item = (i, k, it) => <Item runs={it.runs} mine={mine?.[`${path}${i}.${k}`]} />;
   return blocks.map((b, i) => {
     switch (b.t) {
       case 'h': return <h3 key={i} id={headingId(b.id)}><span className="num">{b.id}</span><JString text={b.text} /></h3>;
@@ -65,12 +84,12 @@ export default function Blocks({ blocks }) {
       case 'p': return <p key={i}><JText runs={b.runs} /></p>;
       case 'ol':
         if (isVocabList(blocks, i)) return <VocabList key={i} block={b} />;
-        return <ol key={i} className="items" start={b.start} style={{ '--start': b.start }}>{b.items.map((it, k) => <li key={k}><Lines runs={it.runs} /></li>)}</ol>;
-      case 'ul': return <ul key={i} className="items">{b.items.map((it, k) => <li key={k}><Lines runs={it.runs} /></li>)}</ul>;
+        return <ol key={i} className="items" start={b.start} style={{ '--start': b.start }}>{b.items.map((it, k) => <li key={k}>{item(i, k, it)}</li>)}</ol>;
+      case 'ul': return <ul key={i} className="items">{b.items.map((it, k) => <li key={k}>{item(i, k, it)}</li>)}</ul>;
       case 'box': return (
         <aside key={i} className="box">
           {b.title && <div className="box-t"><JString text={b.title} /></div>}
-          <Blocks blocks={b.blocks} />
+          <Blocks blocks={b.blocks} mine={mine} path={`${path}${i}/`} />
         </aside>
       );
       case 'table': return <Table key={i} block={b} />;

@@ -130,3 +130,33 @@
 .g-swipe.to-prev { left: 10px }
 .g-pull { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); z-index: 55; background: var(--ink); color: var(--bg); border-radius: 999px; padding: 8px 16px; font: 700 13px system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); pointer-events: none }
 .g-tip { font-size: 12px; color: var(--mute); text-align: center; margin: 4px 0 0 }
+
+/* My words */
+.g-tools { display: flex; gap: 8px; align-items: center }
+.mw-tog { font: 700 13px system-ui, sans-serif; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 0 14px; min-height: 40px; cursor: pointer; transition: background .2s, color .2s }
+.mw-tog[aria-pressed=true] { background: #2f9e57; border-color: #2f9e57; color: #fff }
+.mw-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; line-height: 1.45; background: light-dark(#e8f6ed, #17301f); color: var(--ink); border-radius: 12px; padding: 10px 12px; margin: 0 0 14px }
+.mw-bar.err { background: var(--warn) }
+.mw-bar.busy span::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -1px; animation: mwspin .8s linear infinite }
+@keyframes mwspin { to { transform: rotate(360deg) } }
+.mw-bar button { font: 700 13px system-ui, sans-serif; border: 0; background: none; color: var(--red); padding: 4px 0; min-height: 32px; cursor: pointer }
+.g-body .mine-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start }
+.g-body .mine-txt .ln.jp { text-decoration: underline 2px color-mix(in srgb, #2f9e57 55%, transparent); text-underline-offset: 6px }
+.g-body .orig-b { font: 700 13px "Zen Kaku Gothic New", system-ui, sans-serif; border: 1px solid var(--line); background: var(--chip); color: var(--mute); border-radius: 8px; width: 34px; min-height: 32px; margin-top: .3em; cursor: pointer }
+.g-body .orig-b.on { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+.g-body .orig { display: block; margin-top: .3em; padding: .35em .7em; border-left: 3px solid var(--line); background: var(--chip); border-radius: 0 8px 8px 0; font-size: .92em }
+.g-body .orig-k { display: block; font: 700 .68em/1.6 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; color: var(--mute) }
+.g-body .mine-still { display: block; font-size: .78em; color: #a07800 }
+@media (prefers-reduced-motion: no-preference) { .g-body .orig { animation: origin .18s ease-out } @keyframes origin { from { opacity: 0; transform: translateY(-4px) } } }
+
+/* Page motion */
+.g-lesson { touch-action: pan-y; will-change: transform }
+.g-body .tbl-scroll, .g-toc { touch-action: pan-x pan-y }
+@media (prefers-reduced-motion: no-preference) {
+  .g-in-next { animation: g-in-next .28s cubic-bezier(.2,.8,.2,1) both }
+  .g-in-prev { animation: g-in-prev .28s cubic-bezier(.2,.8,.2,1) both }
+  .g-in-contents { animation: g-in-contents .3s cubic-bezier(.2,.8,.2,1) both }
+  @keyframes g-in-next { from { transform: translateX(34%); opacity: 0 } }
+  @keyframes g-in-prev { from { transform: translateX(-34%); opacity: 0 } }
+  @keyframes g-in-contents { from { transform: translateY(-24px); opacity: 0 } }
+}

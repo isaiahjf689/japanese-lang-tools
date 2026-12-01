@@ -5,6 +5,7 @@ import { useStored, load, save } from '../../lib/storage.js';
 import { useHashParam, routeFromHash } from '../../lib/useRoute.js';
 import { loadIndex, loadLesson, loadDict, useLoad, flatLessons, lessonVocab } from '../../lib/guide/guide.js';
 import { define } from '../../lib/guide/define.js';
+import { useLevel } from '../../lib/level.js';
 import { GuideContext } from './GuideContext.js';
 import GuideHome from './GuideHome.jsx';
 import Lesson from './Lesson.jsx';
@@ -25,6 +26,7 @@ export default function Guide({ data, active = true }) {
   const [last, setLast] = useStored('gd-last', null);
   const [size, setSize] = useStored('gd-size', 1);
   const [word, setWord] = useState(null);
+  const level = useLevel(data);
 
   const all = useMemo(() => (index.value ? flatLessons(index.value) : []), [index.value]);
   const at = all.findIndex((l) => l.id === id);
@@ -75,7 +77,7 @@ export default function Guide({ data, active = true }) {
   else if (!index.value) body = <p className="g-loading">Loading the guide…</p>;
   else if (!id) body = <GuideHome index={index.value} read={read} last={last} />;
   else if (!shownId) body = <p className="g-loading">Loading lesson…</p>;
-  else body = <Lesson lesson={lesson.value} meta={all[at] || {}} prev={all[at - 1]} next={all[at + 1]} size={size} setSize={setSize} onRead={markRead} />;
+  else body = <Lesson key={lesson.value.id} lesson={lesson.value} meta={all[at] || {}} prev={all[at - 1]} next={all[at + 1]} size={size} setSize={setSize} onRead={markRead} level={level} data={data} />;
 
   return (
     <div className={`wrap pg-guide gsize-${size}`} hidden={!active}>
