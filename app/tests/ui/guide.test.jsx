@@ -28,3 +28,33 @@ it('contents → lesson → tap a word → card; the Guide tab returns to the op
   await go('#guide/3.2');
   expect(container.querySelector('.g-lesson h1').textContent).toContain('Expressing State-of-Being');
 });
+
+const swipe = (el, [x0, y0], [x1, y1]) => {
+  fireEvent.touchStart(el, { touches: [{ clientX: x0, clientY: y0 }] });
+  fireEvent.touchMove(el, { touches: [{ clientX: x1, clientY: y1 }] });
+  fireEvent.touchEnd(el, { changedTouches: [{ clientX: x1, clientY: y1 }] });
+};
+
+it('swipe left / right moves between lessons; pulling down at the top opens the contents', async () => {
+  location.hash = '#guide/3.6';
+  const { container } = render(<App />);
+  await waitFor(() => expect(container.querySelector('.g-lesson h1')?.textContent).toContain('Negative Verbs'));
+  const lesson = () => container.querySelector('.g-lesson');
+
+  swipe(lesson(), [300, 400], [150, 410]);
+  await waitFor(() => expect(location.hash).toBe('#guide/3.7'));
+  await go('#guide/3.7');
+  await waitFor(() => expect(container.querySelector('.g-lesson h1')?.textContent).toContain('Past Tense'));
+
+  swipe(lesson(), [100, 400], [260, 395]);
+  await waitFor(() => expect(location.hash).toBe('#guide/3.6'));
+  await go('#guide/3.6');
+
+  // a sideways swipe on a table scrolls the table, nothing else
+  await waitFor(() => expect(container.querySelector('.g-lesson .tbl-scroll')).toBeTruthy());
+  swipe(container.querySelector('.g-lesson .tbl-scroll'), [300, 400], [100, 400]);
+  expect(location.hash).toBe('#guide/3.6');
+
+  swipe(lesson(), [200, 150], [205, 320]);
+  await waitFor(() => expect(location.hash).toBe('#guide'));
+});
