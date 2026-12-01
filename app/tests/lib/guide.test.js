@@ -12,7 +12,7 @@ const dict = read('dict.json').words;
 describe('extracted guide', () => {
   it('has every chapter and lesson', () => {
     expect(index.chapters.map((c) => c.title)).toEqual(['Introduction', 'The Writing System', 'Basic Grammar', 'Essential Grammar', 'Special Expressions', 'Advanced Topics']);
-    expect(flatLessons(index)).toHaveLength(64);
+    expect(flatLessons(index)).toHaveLength(65);
     expect(index.license).toMatch(/NonCommercial-ShareAlike/);
   });
 
@@ -94,3 +94,38 @@ describe('lesson text for summaries', async () => {
     expect(summaryPrompt({ id: '3.6', title: 'Negative Verbs', blocks: [] })).toMatch(/patterns.*key_points.*you_can_now/s);
   });
 });
+
+describe('practice pages', async () => {
+  const { isCorrect, normalize, lessonNum, isPracticeId } = await import('../../src/lib/guide/drill.js');
+  const ex = read('3.2-ex.json');
+  const drills = ex.blocks.filter((b) => b.t === 'drill');
+
+  it('3.2 exercises sit right after 3.2', () => {
+    const ids = flatLessons(index).map((l) => l.id);
+    expect(ids.slice(ids.indexOf('3.2'), ids.indexOf('3.2') + 3)).toEqual(['3.2', '3.2-ex', '3.3']);
+    expect(lessonNum('3.2-ex')).toBe('3.2');
+    expect(isPracticeId('3.2-ex') && !isPracticeId('3.2')).toBe(true);
+  });
+
+  it('has all three exercises with the expected counts', () => {
+    expect(drills.map((d) => d.items.length)).toEqual([20, 12, 8]);
+    expect(lessonVocab(ex.blocks).get('中学校')).toMatchObject({ reading: 'ちゅうがっこう', meaning: 'middle school' });
+  });
+
+  it('checks answers forgivingly', () => {
+    const [, two, qa] = drills;
+    expect(isCorrect('大学だ。', two.items[0].a)).toBe(true);
+    expect(isCorrect('だいがくだ', two.items[0].a)).toBe(true);
+    expect(isCorrect(' 高校では ない ', two.items[1].a)).toBe(true);
+    expect(isCorrect('高校だ', two.items[1].a)).toBe(false);
+    expect(isCorrect('', two.items[0].a)).toBe(false);
+    // Q5: これ？ about something away from the answerer → それ
+    expect(isCorrect('それじゃない', qa.items[4].a, qa.items[4].pre)).toBe(true);
+    expect(isCorrect('これじゃない', qa.items[4].a, qa.items[4].pre)).toBe(false);
+    // the whole answer, うん included, works too; female answers drop だ
+    expect(isCorrect('うん、友達。', qa.items[0].a, qa.items[0].pre)).toBe(true);
+    expect(isCorrect('友達だ', qa.items[0].a, qa.items[0].pre)).toBe(false);
+    expect(normalize('ＡＢ　だ。')).toBe('ABだ');
+  });
+});
+

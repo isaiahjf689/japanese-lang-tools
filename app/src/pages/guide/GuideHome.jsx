@@ -2,6 +2,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { takeEnter } from './transition.js';
 import { flatLessons } from '../../lib/guide/guide.js';
+import { lessonNum } from '../../lib/guide/drill.js';
 
 export default function GuideHome({ index, read, last }) {
   const [q, setQ] = useState('');
@@ -27,7 +28,7 @@ export default function GuideHome({ index, read, last }) {
 
       <a className="g-resume" href={`#guide/${resume.id}`}>
         <span className="g-resume-k">{last ? 'Continue' : done ? 'Next up' : 'Start reading'}</span>
-        <span className="g-resume-t"><span className="num">{resume.id}</span>{resume.title}</span>
+        <span className="g-resume-t"><span className="num">{lessonNum(resume.id)}</span>{resume.title}</span>
         <span className="g-resume-c">Chapter {resume.chapter} · {resume.chapterTitle}</span>
       </a>
 
@@ -47,8 +48,8 @@ export default function GuideHome({ index, read, last }) {
               {lessons.map((l) => (
                 <li key={l.id}>
                   <a href={`#guide/${l.id}`} className={read.includes(l.id) ? 'done' : ''}>
-                    <span className="num">{l.id.endsWith('.0') ? '' : l.id}</span>
-                    <span className="g-lt">{l.id.endsWith('.0') ? 'Introduction' : l.title}</span>
+                    <span className="num">{l.id.endsWith('.0') ? '' : lessonNum(l.id)}</span>
+                    <span className="g-lt">{l.id.endsWith('.0') ? 'Introduction' : l.title}{l.practice && <span className="g-tag">Practice</span>}</span>
                     <span className="g-ck" aria-label={read.includes(l.id) ? 'read' : undefined}>{read.includes(l.id) ? '✓' : '›'}</span>
                   </a>
                 </li>
