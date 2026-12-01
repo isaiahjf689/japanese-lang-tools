@@ -121,3 +121,31 @@ it('the word card closes on a tap outside it or a scroll, and switches on a tap 
   await act(async () => { window.scrollY = 300; document.dispatchEvent(new Event('scroll')); });
   expect(card()).toBe(null);
 });
+
+it('Summarize this page: patterns, key points, what you can say now; cached per lesson', async () => {
+  localStorage.setItem('rd-key-anthropic', '"k"');
+  const { ai } = await import('./setup.js');
+  ai.reply = () => ({ content: [{ type: 'tool_use', name: 'respond', input: {
+    patterns: [{ form: 'Noun + じゃない', meaning: 'is not [noun]', example: '学生じゃない。', example_en: 'Is not student.' }],
+    key_points: ['じゃない and だった are not declarative like だ.'],
+    you_can_now: [{ what: 'Say what something is not', example: '友達じゃない。', example_en: 'Is not a friend.' }],
+  } }], stop_reason: 'tool_use' });
+  location.hash = '#guide/3.2';
+  const { container, unmount } = render(<App />);
+  await waitFor(() => expect(container.querySelector('.g-lesson h1')?.textContent).toContain('State-of-Being'));
+  fireEvent.click(screen.getByRole('button', { name: 'Summarize this page' }));
+  const sum = await screen.findByRole('region', { name: 'Page summary' });
+  expect(sum.textContent).toContain('Patterns');
+  expect(sum.textContent).toContain('Noun + じゃない');
+  expect(sum.textContent).toContain('Key points');
+  expect(sum.textContent).toContain('What you can say now');
+  const sent = ai.calls[0].body;
+  expect(sent.model).toBe('claude-sonnet-5-5');
+  expect(sent.messages[0].content).toContain('3.2.2 Conjugating to the negative state-of-being');
+  expect(JSON.parse(localStorage.getItem('gd-sum-3.2')).patterns).toHaveLength(1);
+
+  unmount(); // reopening shows the saved summary with no new call
+  const again = render(<App />);
+  await waitFor(() => expect(again.container.querySelector('.g-sum h2')?.textContent).toBe('Summary'));
+  expect(ai.calls).toHaveLength(1);
+});

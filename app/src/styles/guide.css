@@ -160,3 +160,25 @@
   @keyframes g-in-prev { from { transform: translateX(-34%); opacity: 0 } }
   @keyframes g-in-contents { from { transform: translateY(-24px); opacity: 0 } }
 }
+
+/* Page summary */
+.g-sum { margin: 28px 0 6px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 6px; font-size: calc(var(--gfs) * .94); line-height: 1.65 }
+.g-sum-empty { text-align: center; padding: 18px 16px }
+.g-sum-empty .btn { min-width: 220px }
+.g-sum-note { font-size: 13px; color: var(--mute); margin: 8px 0 4px }
+.g-sum-note.err { color: var(--red) }
+.g-sum-h { display: flex; justify-content: space-between; align-items: center }
+.g-sum h2 { font-size: 1.25em; margin: 0 }
+.g-sum-redo { font: 700 13px system-ui, sans-serif; border: 0; background: none; color: var(--red); min-height: 36px; cursor: pointer }
+.g-sum h3 { font-size: .72em; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--red); margin: 1.2em 0 .5em }
+.g-sum ul { list-style: none; margin: 0 0 .6em; padding: 0 }
+.g-sum-pat li, .g-sum-now li { padding: .55em 0; border-top: 1px dashed var(--line) }
+.g-sum-pat li:first-child, .g-sum-now li:first-child { border-top: 0; padding-top: .1em }
+.sp-form { font-weight: 700; font-size: 1.05em }
+.sp-mean, .sn-what { color: var(--ink) }
+.sp-ex { display: grid; margin-top: .3em; padding: .35em .7em; background: var(--tint); border-radius: 10px }
+.sp-ex [lang=ja] { font-size: 1.05em }
+.sp-en { font-size: .88em; color: var(--mute) }
+.g-sum-key li { position: relative; padding: .25em 0 .25em 1.2em }
+.g-sum-key li::before { content: ""; position: absolute; left: .2em; top: .9em; width: 6px; height: 6px; border-radius: 50%; background: var(--red) }
+@media (prefers-reduced-motion: no-preference) { .g-sum:not(.g-sum-empty) { animation: g-in-contents .3s cubic-bezier(.2,.8,.2,1) both } }

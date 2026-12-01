@@ -5,6 +5,7 @@ import { leave, navigate, takeEnter, reducedMotion } from './transition.js';
 import Blocks, { headingId } from './Blocks.jsx';
 import { useSwipe, SWIPE } from '../../lib/useSwipe.js';
 import { useMyWords } from './useMyWords.js';
+import LessonSummary from './LessonSummary.jsx';
 
 /** Status of "My words": progress, how many changed, words still unknown, redo. */
 function MyWordsBar({ mw, level }) {
@@ -120,6 +121,7 @@ export default function Lesson({ lesson, meta, prev, next, size, setSize, onRead
       )}
       <MyWordsBar mw={mw} level={level} />
       <div className="g-body"><Blocks blocks={lesson.blocks} mine={mw.items} /></div>
+      <LessonSummary lesson={lesson} />
       <div ref={end} className="g-end" />
       <nav className="g-pn">
         {prev ? <a href={`#guide/${prev.id}`} className="g-prev" onClick={(e) => { e.preventDefault(); navigate(`#guide/${prev.id}`, 'prev'); }}><span>‹ Previous</span>{titleOf(prev)}</a> : <span />}
