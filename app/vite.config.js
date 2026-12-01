@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // One id per build. The app compares its own id with dist/version.json to know a newer deploy is live.
@@ -16,7 +16,8 @@ function serviceWorkerManifest() {
     configResolved(c) { outDir = c.build.outDir; },
     writeBundle(_, bundle) {
       const built = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
-      const files = ['./', ...built, 'tok-worker.js', 'vendor/kuromoji.js', 'data.json', 'manifest.webmanifest',
+      const guide = readdirSync(join(outDir, 'guide')).map((f) => `guide/${f}`); // the whole guide, for offline reading
+      const files = ['./', ...built, ...guide, 'tok-worker.js', 'vendor/kuromoji.js', 'data.json', 'manifest.webmanifest',
         'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
       // Hash file contents (not just names) so a data.json or worker change is a new version too.
       const hash = createHash('sha256');

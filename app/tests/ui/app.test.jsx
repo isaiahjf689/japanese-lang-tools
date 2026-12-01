@@ -23,7 +23,7 @@ it('unknown hashes fall back to the Reader', () => {
 
 it('switching tabs keeps the open story, and reopens it after a relaunch', async () => {
   const { container, unmount } = render(<App />);
-  await screen.findByText(/Using/);
+  await screen.findByText((_, el) => el?.matches?.('.pg-reader .level') && /Using Kaishi/.test(el.textContent));
   const { fireEvent, waitFor } = await import('@testing-library/react');
   fireEvent.click(screen.getByText('Paste text'));
   fireEvent.change(screen.getByPlaceholderText('Paste a story here'), { target: { value: '本が好きです。' } });
