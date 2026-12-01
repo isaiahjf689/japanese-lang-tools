@@ -6,6 +6,7 @@ import Blocks, { headingId } from './Blocks.jsx';
 import { useSwipe, SWIPE } from '../../lib/useSwipe.js';
 import { useMyWords } from './useMyWords.js';
 import LessonSummary from './LessonSummary.jsx';
+import { isPracticeId, lessonNum } from '../../lib/guide/drill.js';
 
 /** Status of "My words": progress, how many changed, words still unknown, redo. */
 function MyWordsBar({ mw, level }) {
@@ -96,6 +97,7 @@ export default function Lesson({ lesson, meta, prev, next, size, setSize, onRead
     return () => io.disconnect();
   }, [lesson.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const practice = isPracticeId(lesson.id);
   const subs = lesson.blocks.filter((b) => b.t === 'h');
   const jump = (id) => document.getElementById(headingId(id))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -105,7 +107,7 @@ export default function Lesson({ lesson, meta, prev, next, size, setSize, onRead
       <div className="g-top">
         <a href="#guide" className="g-back">‹ Contents</a>
         <div className="g-tools">
-        <button className="mw-tog" aria-pressed={mw.on} onClick={() => mw.setOn(!mw.on)} title="Rewrite this page's example sentences with words you know">My words</button>
+        {!practice && <button className="mw-tog" aria-pressed={mw.on} onClick={() => mw.setOn(!mw.on)} title="Rewrite this page's example sentences with words you know">My words</button>}
         <div className="g-size" role="group" aria-label="Text size">
           <button aria-label="Smaller text" disabled={size <= 0} onClick={() => setSize(size - 1)}>A−</button>
           <button aria-label="Larger text" disabled={size >= 3} onClick={() => setSize(size + 1)}>A+</button>
@@ -113,15 +115,15 @@ export default function Lesson({ lesson, meta, prev, next, size, setSize, onRead
         </div>
       </div>
       <div className="g-kicker">Chapter {meta.chapter} · {meta.chapterTitle}</div>
-      <h1><span className="num">{lesson.id.endsWith('.0') ? '' : lesson.id}</span>{lesson.id.endsWith('.0') ? `${lesson.title}: Introduction` : lesson.title}</h1>
+      <h1><span className="num">{lesson.id.endsWith('.0') ? '' : lessonNum(lesson.id)}</span>{lesson.id.endsWith('.0') ? `${lesson.title}: Introduction` : lesson.title}</h1>
       {subs.length > 1 && (
         <nav className="g-toc" aria-label="On this page">
-          {subs.map((h) => <button key={h.id} onClick={() => jump(h.id)}><span className="num">{h.id.split('.').pop()}</span>{h.text}</button>)}
+          {subs.map((h) => <button key={h.id} onClick={() => jump(h.id)}>{!practice && <span className="num">{h.id.split('.').pop()}</span>}{h.text}</button>)}
         </nav>
       )}
-      <MyWordsBar mw={mw} level={level} />
-      <div className="g-body"><Blocks blocks={lesson.blocks} mine={mw.items} /></div>
-      <LessonSummary lesson={lesson} />
+      {practice ? <p className="g-practice">Practice for {lessonNum(lesson.id)}. Type each answer (kanji or kana); it&apos;s checked when you press Enter or move on.</p> : <MyWordsBar mw={mw} level={level} />}
+      <div className="g-body"><Blocks blocks={lesson.blocks} mine={practice ? null : mw.items} lessonId={lesson.id} /></div>
+      {!practice && <LessonSummary lesson={lesson} />}
       <div ref={end} className="g-end" />
       <nav className="g-pn">
         {prev ? <a href={`#guide/${prev.id}`} className="g-prev" onClick={(e) => { e.preventDefault(); navigate(`#guide/${prev.id}`, 'prev'); }}><span>‹ Previous</span>{titleOf(prev)}</a> : <span />}

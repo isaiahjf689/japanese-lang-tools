@@ -1,6 +1,7 @@
-// Renders a lesson's blocks: headings, labels, paragraphs, vocabulary, examples, rule boxes and tables.
+// Renders a lesson's blocks: headings, labels, paragraphs, vocabulary, examples, rule boxes, tables and practice drills.
 import { useState } from 'react';
 import JText, { JString, splitLines } from './JText.jsx';
+import Drill from './Drill.jsx';
 import { isVocabList, parseVocab, runsText } from '../../lib/guide/guide.js';
 
 const hasJP = (runs) => /[぀-ヿ㐀-鿿]/.test(runsText(runs));
@@ -74,12 +75,12 @@ function Table({ block }) {
   );
 }
 
-/** mine: { key → rewritten example } or null; path: key prefix for blocks inside boxes. */
-export default function Blocks({ blocks, mine = null, path = '' }) {
+/** mine: { key → rewritten example } or null; path: key prefix for blocks inside boxes; lessonId: where drills save answers. */
+export default function Blocks({ blocks, mine = null, path = '', lessonId = '' }) {
   const item = (i, k, it) => <Item runs={it.runs} mine={mine?.[`${path}${i}.${k}`]} />;
   return blocks.map((b, i) => {
     switch (b.t) {
-      case 'h': return <h3 key={i} id={headingId(b.id)}><span className="num">{b.id}</span><JString text={b.text} /></h3>;
+      case 'h': return <h3 key={i} id={headingId(b.id)}>{!b.id.includes('-ex') && <span className="num">{b.id}</span>}<JString text={b.text} /></h3>;
       case 'label': return <div key={i} className="lbl"><JText runs={b.runs} /></div>;
       case 'p': return <p key={i}><JText runs={b.runs} /></p>;
       case 'ol':
@@ -89,10 +90,11 @@ export default function Blocks({ blocks, mine = null, path = '' }) {
       case 'box': return (
         <aside key={i} className="box">
           {b.title && <div className="box-t"><JString text={b.title} /></div>}
-          <Blocks blocks={b.blocks} mine={mine} path={`${path}${i}/`} />
+          <Blocks blocks={b.blocks} mine={mine} path={`${path}${i}/`} lessonId={lessonId} />
         </aside>
       );
       case 'table': return <Table key={i} block={b} />;
+      case 'drill': return <Drill key={i} block={b} lessonId={lessonId} />;
       default: return null;
     }
   });

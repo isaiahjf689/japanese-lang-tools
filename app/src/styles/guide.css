@@ -182,3 +182,32 @@
 .g-sum-key li { position: relative; padding: .25em 0 .25em 1.2em }
 .g-sum-key li::before { content: ""; position: absolute; left: .2em; top: .9em; width: 6px; height: 6px; border-radius: 50%; background: var(--red) }
 @media (prefers-reduced-motion: no-preference) { .g-sum:not(.g-sum-empty) { animation: g-in-contents .3s cubic-bezier(.2,.8,.2,1) both } }
+
+/* Practice pages (3.2-ex): fill-in drills */
+.g-tag { display: inline-block; vertical-align: .1em; margin-left: .5em; font: 700 10.5px/1 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: var(--red); border: 1px solid currentColor; border-radius: 999px; padding: 3px 7px }
+.g-practice { font-size: 14px; color: var(--mute); margin: 0 0 8px }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+.g-body .drill { margin: 1em 0 1.6em }
+.g-body .dr-group { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: .4em .9em; margin-bottom: .8em }
+.g-body .dr-head { font: 700 1.3em "Zen Kaku Gothic New", system-ui, sans-serif; padding: .3em 0 .1em }
+.g-body .dr-list { list-style: none; margin: 0; padding: 0 }
+.g-body .dr-row { position: relative; padding: .5em 0; border-bottom: 1px dashed var(--line) }
+.g-body .dr-row:last-child { border-bottom: 0 }
+.g-body .dr-q { color: var(--ink); line-height: 1.45 }
+.g-body .dr-n { color: var(--mute); font: 700 .8em system-ui, sans-serif; margin-right: .45em }
+.g-body .dr-a { display: flex; align-items: center; gap: .35em; margin-top: .3em }
+.g-body .dr-fix { flex: none; white-space: nowrap; font-size: 1.05em }
+.g-body .dr-a input { flex: 1 1 auto; min-width: 0; font: 500 1.05em "Zen Kaku Gothic New", system-ui, sans-serif; color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: .35em .6em; min-height: 42px; transition: border-color .2s, background .2s }
+.g-body .dr-a input:focus { outline: none; border-color: var(--ink) }
+.g-body .dr-row.ok input { border-color: #2f9e57; background: color-mix(in srgb, #2f9e57 10%, var(--bg)) }
+.g-body .dr-row.bad input { border-color: var(--red); background: var(--new) }
+.g-body .dr-mark { width: 1.1em; text-align: center; font-weight: 800 }
+.g-body .dr-row.ok .dr-mark { color: #2f9e57 }
+.g-body .dr-row.bad .dr-mark { color: var(--red) }
+.g-body .dr-show { flex: none; font: 700 12px system-ui, sans-serif; border: 1px solid var(--line); background: var(--chip); color: var(--mute); border-radius: 8px; min-height: 34px; padding: 0 10px; cursor: pointer }
+.g-body .dr-note { font-size: .85em; color: var(--mute); margin-top: .2em }
+.g-body .dr-ans { margin-top: .35em; padding: .3em .7em; border-left: 3px solid #2f9e57; background: var(--chip); border-radius: 0 8px 8px 0; font-size: 1.05em }
+.g-body .dr-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: .4em }
+.g-body .dr-score { flex: 1 1 100%; font: 700 14px system-ui, sans-serif; color: var(--mute) }
+.g-body .dr-foot .btn { min-height: 40px; font-size: 14px }
+.g-body .dr-lab { flex: none; white-space: nowrap; color: var(--mute) }

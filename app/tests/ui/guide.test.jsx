@@ -9,7 +9,7 @@ it('contents → lesson → tap a word → card; the Guide tab returns to the op
   location.hash = '#guide';
   const { container } = render(<App />);
   await screen.findByRole('heading', { level: 1, name: 'Japanese Grammar Guide' });
-  expect(screen.getByText('0 / 64 read')).toBeTruthy();
+  expect(screen.getByText('0 / 65 read')).toBeTruthy();
   fireEvent.click(screen.getByText('Expressing State-of-Being'));
   await go('#guide/3.2');
   await screen.findByText('Declaring that something is so using', { exact: false });
@@ -148,4 +148,28 @@ it('Summarize this page: patterns, key points, what you can say now; cached per 
   const again = render(<App />);
   await waitFor(() => expect(again.container.querySelector('.g-sum h2')?.textContent).toBe('Summary'));
   expect(ai.calls).toHaveLength(1);
+});
+
+it('practice page: type answers, get checked, saved, show answers', async () => {
+  location.hash = '#guide/3.2-ex';
+  const { container } = render(<App />);
+  await waitFor(() => expect(container.querySelector('.g-lesson h1')?.textContent).toContain('Expressing State-of-Being Exercises'));
+  expect(container.querySelector('.g-lesson h1 .num').textContent).toBe('3.2');
+  expect(container.querySelector('.mw-tog')).toBeNull();
+  expect(screen.queryByText('Summarize this page')).toBeNull();
+
+  const inputs = container.querySelectorAll('.drill input');
+  expect(inputs).toHaveLength(40);
+  fireEvent.change(inputs[0], { target: { value: 'これだ' } });
+  fireEvent.keyDown(inputs[0], { key: 'Enter' });
+  fireEvent.change(inputs[1], { target: { value: 'これだった' } });
+  fireEvent.blur(inputs[1]);
+  await waitFor(() => expect(inputs[0].closest('.dr-row').className).toContain('ok'));
+  expect(inputs[1].closest('.dr-row').className).toContain('bad');
+  expect(container.querySelector('.dr-score').textContent).toBe('1 / 20 right · 1 to fix');
+  expect(JSON.parse(localStorage.getItem('gd-drill-3.2-ex-1')).values[0]).toBe('これだ');
+
+  fireEvent.click(screen.getAllByText('Show answers')[1]);
+  await waitFor(() => expect(container.querySelectorAll('.dr-ans').length).toBe(12));
+  expect(container.querySelectorAll('.dr-ans')[0].textContent).toBe('大学だ。');
 });
