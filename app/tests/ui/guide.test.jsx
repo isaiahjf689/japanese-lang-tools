@@ -58,3 +58,39 @@ it('swipe left / right moves between lessons; pulling down at the top opens the 
   swipe(lesson(), [200, 150], [205, 320]);
   await waitFor(() => expect(location.hash).toBe('#guide'));
 });
+
+it('My words rewrites only this page’s examples, keeps the original a tap away, and can be turned off', async () => {
+  localStorage.setItem('rd-key-anthropic', '"k"');
+  const { ai } = await import('./setup.js');
+  ai.reply = (url, body) => {
+    const keys = [...body.messages[0].content.matchAll(/^\[([^\]]+)\]/gm)].map((m) => m[1]);
+    return { content: [{ type: 'tool_use', name: 'respond', input: { items: keys.map((k) => ({ key: k, jp: '私は⟦食べない⟧。', en: 'I do not eat.' })) } }], stop_reason: 'tool_use' };
+  };
+  location.hash = '#guide/3.6';
+  const { container } = render(<App />);
+  await waitFor(() => expect(container.querySelector('.g-lesson h1')?.textContent).toContain('Negative Verbs'));
+  fireEvent.click(screen.getByRole('button', { name: 'My words' }));
+  await screen.findByText(/examples use your words/);
+  expect(ai.calls[0].body.model).toBe('claude-sonnet-5-5');
+  const first = container.querySelector('.g-body .mine-row');
+  expect(first.textContent).toContain('私は食べない。');
+  expect(container.querySelector('.g-body').textContent).not.toContain('アリスは食べない。'); // original hidden…
+  fireEvent.click(screen.getAllByRole('button', { name: 'Show the original sentence' })[0]);
+  expect(container.querySelector('.g-body .orig').textContent).toContain('アリスは食べない。'); // …one tap away
+  expect(JSON.parse(localStorage.getItem('gd-mine-3.6')).items).toBeTruthy();
+  expect(JSON.parse(localStorage.getItem('gd-mine-on'))).toEqual({ '3.6': true });
+
+  // Other pages are untouched until you turn it on there.
+  await go('#guide/3.7');
+  await waitFor(() => expect(container.querySelector('.g-lesson h1')?.textContent).toContain('Past Tense'));
+  expect(screen.getByRole('button', { name: 'My words' }).getAttribute('aria-pressed')).toBe('false');
+  expect(ai.calls).toHaveLength(1);
+  expect(localStorage.getItem('gd-mine-3.7')).toBe(null);
+
+  // Turning it off shows the original text again (the rewrite stays saved for next time).
+  await go('#guide/3.6');
+  await waitFor(() => expect(container.querySelector('.g-body .mine-row')).toBeTruthy());
+  fireEvent.click(screen.getByRole('button', { name: 'My words' }));
+  expect(container.querySelector('.g-body .mine-row')).toBe(null);
+  expect(container.querySelector('.g-body').textContent).toContain('アリスは食べない。');
+});

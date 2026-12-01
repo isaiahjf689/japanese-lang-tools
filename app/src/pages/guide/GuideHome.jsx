@@ -1,9 +1,12 @@
 // Contents: continue where you left off, search, and every chapter with read checkmarks.
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { takeEnter } from './transition.js';
 import { flatLessons } from '../../lib/guide/guide.js';
 
 export default function GuideHome({ index, read, last }) {
   const [q, setQ] = useState('');
+  const root = useRef(null);
+  useLayoutEffect(() => { const d = takeEnter(); if (d && root.current) root.current.classList.add('g-in-contents'); }, []);
   const all = useMemo(() => flatLessons(index), [index]);
   const done = all.filter((l) => read.includes(l.id)).length;
   const resume = all.find((l) => l.id === last) || all.find((l) => !read.includes(l.id)) || all[0];
@@ -11,7 +14,7 @@ export default function GuideHome({ index, read, last }) {
   const match = (l) => !query || `${l.id} ${l.title} ${l.subs.join(' ')}`.toLowerCase().includes(query);
 
   return (
-    <div className="g-home">
+    <div className="g-home" ref={root}>
       <header className="g-hero">
         <div className="g-kicker">Tae Kim</div>
         <h1>Japanese Grammar Guide</h1>
