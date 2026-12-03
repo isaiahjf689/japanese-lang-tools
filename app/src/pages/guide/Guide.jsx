@@ -10,6 +10,7 @@ import { GuideContext } from './GuideContext.js';
 import GuideHome from './GuideHome.jsx';
 import Lesson from './Lesson.jsx';
 import WordCard from './WordCard.jsx';
+import Practice from './Practice.jsx';
 
 const POS_KEY = 'gd-pos';
 
@@ -21,7 +22,8 @@ export default function Guide({ data, active = true }) {
   const id = kept.current;
   const index = useLoad(loadIndex, 'index');
   const dict = useLoad(loadDict, 'dict');
-  const lesson = useLoad(() => loadLesson(id), id);
+  const practice = /^practice(\/|$)/.test(id || '');
+  const lesson = useLoad(() => loadLesson(id), practice ? null : id);
   const [read, setRead] = useStored('gd-read', []);
   const [last, setLast] = useStored('gd-last', null);
   const [size, setSize] = useStored('gd-size', 1);
@@ -33,18 +35,19 @@ export default function Guide({ data, active = true }) {
   const vocab = useMemo(() => (lesson.value ? lessonVocab(lesson.value.blocks) : new Map()), [lesson.value]);
 
   // Remember the open lesson, and where you were in it.
-  const shownId = lesson.value && lesson.value.id === id ? id : null;
+  const shownId = !practice && lesson.value && lesson.value.id === id ? id : null;
   const homeY = useRef(0), placed = useRef(undefined);
   useLayoutEffect(() => {
     // Move the scroll only when the page itself changes (a lesson opens, or back to contents),
     // never on a tab switch: the app restores each tab's own position then.
-    const page = shownId || (!id ? 'home' : null);
+    const page = shownId || (!id ? 'home' : practice ? id : null);
     if (!active || !page || placed.current === page) return;
     placed.current = page;
     setWord(null);
     if (shownId) { setLast(shownId); window.scrollTo(0, load(POS_KEY, {})[shownId] || 0); }
+    else if (practice) window.scrollTo(0, 0);
     else window.scrollTo(0, homeY.current);
-  }, [shownId, id, active]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shownId, id, active, practice]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (!active) return undefined;
     let t = null;
@@ -73,8 +76,9 @@ export default function Guide({ data, active = true }) {
   const markRead = useCallback((lid) => setRead((r) => (r.includes(lid) ? r : [...r, lid])), [setRead]);
 
   let body;
-  if (index.error || lesson.error) body = <p className="g-err">Couldn&apos;t load the guide. Check your connection and try again.</p>;
+  if (index.error || (!practice && lesson.error)) body = <p className="g-err">Couldn&apos;t load the guide. Check your connection and try again.</p>;
   else if (!index.value) body = <p className="g-loading">Loading the guide…</p>;
+  else if (practice) body = <Practice key={id} index={index.value} read={read} preset={id.split('/')[1]} level={level} />;
   else if (!id) body = <GuideHome index={index.value} read={read} last={last} />;
   else if (!shownId) body = <p className="g-loading">Loading lesson…</p>;
   else body = <Lesson key={lesson.value.id} lesson={lesson.value} meta={all[at] || {}} prev={all[at - 1]} next={all[at + 1]} size={size} setSize={setSize} onRead={markRead} level={level} data={data} />;

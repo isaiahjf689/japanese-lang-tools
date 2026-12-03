@@ -173,3 +173,49 @@ it('practice page: type answers, get checked, saved, show answers', async () => 
   await waitFor(() => expect(container.querySelectorAll('.dr-ans').length).toBe(12));
   expect(container.querySelectorAll('.dr-ans')[0].textContent).toBe('大学だ。');
 });
+
+it('practice problems: sends every section up to the pick, shows mixed drills with explanations, keeps the set', async () => {
+  localStorage.setItem('rd-key-anthropic', '"k"');
+  const { ai } = await import('./setup.js');
+  ai.reply = () => ({ content: [{ type: 'tool_use', name: 'respond', input: { sections: [
+    { kind: 'particles', title: 'Fill in the particle.', items: [{ pre: '私', post: '学生だ。', answers: ['は'], why: 'は marks the topic.', tests: '3.4' }] },
+    { kind: 'meaning', title: 'What does it mean?', items: [{ q: '友達じゃない。', choices: ['Is a friend.', 'Is not a friend.'], answers: ['Is not a friend.'], why: 'じゃない is negative.', tests: '3.2' }] },
+    { kind: 'reading', title: 'Read and answer.', passage: 'これは車だ。', items: [{ q: 'これは何？', choices: ['車', '学校'], answers: ['車'], why: 'The passage says so.', tests: '3.2' }] },
+  ] } }], stop_reason: 'tool_use' });
+  location.hash = '#guide';
+  const { container, unmount } = render(<App />);
+  await waitFor(() => expect(container.querySelector('.g-prac-link')).not.toBeNull());
+  await go('#guide/practice/3.4');
+  await waitFor(() => expect(container.querySelector('.g-prac h1')?.textContent).toBe('Practice problems'));
+  expect(container.querySelector('.pr-setup select').value).toBe('3.4');
+  expect(container.textContent).toContain('Sends 4 sections (3.1 → 3.4)');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+  await waitFor(() => expect(container.querySelectorAll('.pr-sec')).toHaveLength(3));
+  const sent = ai.calls[0].body.messages[0].content;
+  expect(sent).toContain('=== SECTION 3.1 ');
+  expect(sent).toContain('=== SECTION 3.4 ');
+  expect(sent).not.toContain('=== SECTION 3.5 ');
+  expect(container.querySelector('.pr-passage').textContent).toBe('これは車だ。');
+
+  const input = container.querySelector('.pr-sec .drill input');
+  fireEvent.change(input, { target: { value: 'は' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  await waitFor(() => expect(input.closest('.dr-row').className).toContain('ok'));
+  expect(input.closest('.dr-row').querySelector('.dr-why').textContent).toContain('は marks the topic.');
+  fireEvent.click(screen.getByRole('button', { name: 'Is not a friend.' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Is not a friend.' }).closest('.dr-row').className).toContain('ok'));
+
+  unmount(); // the set and answers survive a reload
+  const again = render(<App />);
+  await waitFor(() => expect(again.container.querySelectorAll('.pr-sec')).toHaveLength(3));
+  expect(again.container.querySelector('.pr-sec .drill input').value).toBe('は');
+  expect(ai.calls).toHaveLength(1);
+});
+
+it('a lesson links to practice problems up to itself', async () => {
+  location.hash = '#guide/3.5';
+  const { container } = render(<App />);
+  await waitFor(() => expect(container.querySelector('.g-prac-here')).not.toBeNull());
+  expect(container.querySelector('.g-prac-here').getAttribute('href')).toBe('#guide/practice/3.5');
+});

@@ -32,6 +32,11 @@ export default function GuideHome({ index, read, last }) {
         <span className="g-resume-c">Chapter {resume.chapter} · {resume.chapterTitle}</span>
       </a>
 
+      <a className="g-resume g-prac-link" href="#guide/practice">
+        <span className="g-resume-k">Practice problems</span>
+        <span className="g-resume-t">Mixed exercises on everything up to a section</span>
+      </a>
+
       <input className="g-search" type="search" placeholder="Search lessons (e.g. て-form, conditionals)" value={q} onChange={(e) => setQ(e.target.value)} />
 
       {index.chapters.map((c) => {

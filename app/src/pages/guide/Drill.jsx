@@ -57,6 +57,7 @@ function Row({ item, n, value, checked, shown, onChange, onCheck, onPick, onShow
       </div>
       {item.note && <div className="dr-note">{item.note}</div>}
       {shown && <div className="dr-ans" lang="ja">{item.lab || ''}{item.pre || ''}<b><JString text={item.a[0]} /></b>{item.post || ''}</div>}
+      {item.why && (shown || state === 'ok') && <div className="dr-why">{item.tests && <span className="dr-tests">{item.tests}</span>}<JString text={item.why} /></div>}
       <span className="sr-only" role="status">{state === 'ok' ? 'Correct' : state === 'bad' ? 'Not quite' : ''}</span>
     </li>
   );

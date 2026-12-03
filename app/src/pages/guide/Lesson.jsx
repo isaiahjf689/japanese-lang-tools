@@ -124,6 +124,7 @@ export default function Lesson({ lesson, meta, prev, next, size, setSize, onRead
       {practice ? <p className="g-practice">Practice for {lessonNum(lesson.id)}. Type each answer (kanji or kana); it&apos;s checked when you press Enter or move on.</p> : <MyWordsBar mw={mw} level={level} />}
       <div className="g-body"><Blocks blocks={lesson.blocks} mine={practice ? null : mw.items} lessonId={lesson.id} /></div>
       {!practice && <LessonSummary lesson={lesson} />}
+      {!practice && meta.chapter >= 3 && <a className="g-prac-here" href={`#guide/practice/${lesson.id}`}>Practice problems on everything up to {lessonNum(lesson.id) || meta.chapterTitle} ›</a>}
       <div ref={end} className="g-end" />
       <nav className="g-pn">
         {prev ? <a href={`#guide/${prev.id}`} className="g-prev" onClick={(e) => { e.preventDefault(); navigate(`#guide/${prev.id}`, 'prev'); }}><span>‹ Previous</span>{titleOf(prev)}</a> : <span />}

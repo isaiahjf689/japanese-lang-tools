@@ -222,3 +222,24 @@
 .g-body .dr-choices button.on { border-color: var(--ink) }
 .g-body .dr-row.pick.ok button.on { border-color: #2f9e57; background: color-mix(in srgb, #2f9e57 14%, var(--bg)) }
 .g-body .dr-row.pick.bad button.on { border-color: var(--red); background: var(--new) }
+
+/* Practice problems */
+.g-prac-link { border-left-color: var(--ink) }
+.g-prac-link .g-resume-k { color: var(--ink) }
+.g-prac-link .g-resume-t { font-size: 16px; font-weight: 600 }
+.g-prac-here { display: block; margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--red); font: 700 14px system-ui, sans-serif; text-decoration: none; text-align: center }
+.pr-setup { padding-bottom: 14px; font-family: system-ui, sans-serif; font-size: 15px }
+.pr-f { display: grid; gap: 6px; margin: 10px 0 }
+.pr-f > span { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mute) }
+.pr-f select { font: 500 15px system-ui, sans-serif; color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; min-height: 44px; padding: 0 10px; max-width: 100% }
+.pr-chips { display: flex; flex-wrap: wrap; gap: 6px }
+.pr-chips button { font: 700 13px system-ui, sans-serif; border: 1.5px solid var(--line); background: var(--bg); color: var(--mute); border-radius: 999px; min-height: 38px; padding: 0 12px; cursor: pointer }
+.pr-chips button.on { border-color: var(--ink); color: var(--ink); background: var(--chip) }
+.pr-check { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 14px }
+.pr-check input { width: 20px; height: 20px }
+.pr-go { width: 100%; margin-top: 6px }
+.pr-meta { font: 600 13px system-ui, sans-serif; color: var(--mute); margin: 18px 0 8px }
+.pr-sec h2 { font-size: 1.1em; margin: 1.1em 0 .5em }
+.pr-passage { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: .7em .9em; margin-bottom: .6em; line-height: 1.8; font-size: 1.05em }
+.g-body .dr-why { font-size: .86em; color: var(--mute); margin-top: .35em; line-height: 1.5 }
+.g-body .dr-tests { font: 800 .8em system-ui, sans-serif; color: var(--red); border: 1px solid var(--line); border-radius: 6px; padding: 0 .4em; margin-right: .45em }
