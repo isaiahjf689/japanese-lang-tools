@@ -183,3 +183,21 @@ describe('3.4–3.7 exercises', async () => {
     expect(isCorrect('死ななかった', item('3.7-ex', 1, '死ぬ').a)).toBe(true);
   });
 });
+
+describe('Tofugu links', async () => {
+  const { TOFUGU } = await import('../../src/lib/guide/tofugu.js');
+  const ids = new Set();
+  const walk = (bs) => bs.forEach((b) => { if (b.t === 'h') ids.add(b.id); if (b.t === 'box') walk(b.blocks); });
+  for (const l of flatLessons(index)) { ids.add(l.id); walk(read(`${l.id}.json`).blocks); }
+
+  it('point at headings or lessons that exist', () => {
+    expect(Object.keys(TOFUGU).filter((id) => !ids.has(id))).toEqual([]);
+  });
+
+  it('are Tofugu https links with titles', () => {
+    for (const links of Object.values(TOFUGU)) for (const l of links) {
+      expect(l.url).toMatch(/^https:\/\/www\.tofugu\.com\/japanese(-grammar)?\/[a-z-]+\/$/);
+      expect(l.title).toBeTruthy();
+    }
+  });
+});
