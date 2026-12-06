@@ -194,6 +194,11 @@ describe('Tofugu links', async () => {
     expect(Object.keys(TOFUGU).filter((id) => !ids.has(id))).toEqual([]);
   });
 
+  it('marks lessons that have one', async () => {
+    const { hasTofugu } = await import('../../src/lib/guide/tofugu.js');
+    expect(['3.1', '3.8', '3.10', '5.9', '6.10'].map(hasTofugu)).toEqual([false, true, true, true, false]);
+  });
+
   it('are Tofugu https links with titles', () => {
     for (const links of Object.values(TOFUGU)) for (const l of links) {
       expect(l.url).toMatch(/^https:\/\/www\.tofugu\.com\/japanese(-grammar)?\/[a-z-]+\/$/);

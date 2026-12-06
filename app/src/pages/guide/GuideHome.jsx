@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { takeEnter } from './transition.js';
 import { flatLessons } from '../../lib/guide/guide.js';
 import { lessonNum } from '../../lib/guide/drill.js';
+import { hasTofugu } from '../../lib/guide/tofugu.js';
 
 export default function GuideHome({ index, read, last }) {
   const [q, setQ] = useState('');
@@ -54,7 +55,7 @@ export default function GuideHome({ index, read, last }) {
                 <li key={l.id}>
                   <a href={`#guide/${l.id}`} className={read.includes(l.id) ? 'done' : ''}>
                     <span className="num">{l.id.endsWith('.0') ? '' : lessonNum(l.id)}</span>
-                    <span className="g-lt">{l.id.endsWith('.0') ? 'Introduction' : l.title}{l.practice && <span className="g-tag">Practice</span>}</span>
+                    <span className="g-lt">{l.id.endsWith('.0') ? 'Introduction' : l.title}{l.practice && <span className="g-tag">Practice</span>}{hasTofugu(l.id) && <span className="g-tag g-tag-tf" title="Has a matching Tofugu article">Tofugu</span>}</span>
                     <span className="g-ck" aria-label={read.includes(l.id) ? 'read' : undefined}>{read.includes(l.id) ? '✓' : '›'}</span>
                   </a>
                 </li>

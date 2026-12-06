@@ -97,3 +97,7 @@ export const TOFUGU = {
 
 /** Links for a heading or lesson id, or an empty list. */
 export const tofuguFor = (id) => TOFUGU[id] || [];
+
+/** Whether a lesson ("3.8") has a Tofugu link anywhere on its page. */
+export const hasTofugu = (lessonId) =>
+  Object.keys(TOFUGU).some((k) => k === lessonId || k.split('.').slice(0, 2).join('.') === lessonId);

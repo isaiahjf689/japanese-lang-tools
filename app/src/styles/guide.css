@@ -248,3 +248,5 @@
 .g-ext { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -.1em 0 1em; font: 600 13px system-ui, sans-serif }
 .g-ext-k { color: var(--mute); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: 11px; margin-right: 2px }
 .g-ext a { color: var(--red); text-decoration: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 0 11px; min-height: 32px; display: inline-flex; align-items: center }
+.g-tag-tf { color: var(--mute) }
+.g-toc .g-tf-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--red); margin-left: .45em; vertical-align: middle }
