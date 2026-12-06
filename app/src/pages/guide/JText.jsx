@@ -55,3 +55,15 @@ export function splitLines(runs) {
   }
   return lines;
 }
+
+const hasJP = (runs) => /[぀-ヿ㐀-鿿]/.test((runs || []).map((r) => (typeof r === 'string' ? r : r[0])).join(''));
+
+/** List item: one line per original line; a Japanese first line (examples) is set larger. */
+export function Lines({ runs }) {
+  const lines = splitLines(runs);
+  return lines.map((l, i) => (
+    <span key={i} className={'ln' + (i === 0 && hasJP(l) && lines.length > 1 ? ' jp' : '') + (i > 0 ? ' sub' : '')}>
+      <JText runs={l} />
+    </span>
+  ));
+}

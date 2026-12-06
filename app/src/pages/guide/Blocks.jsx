@@ -1,22 +1,11 @@
 // Renders a lesson's blocks: headings, labels, paragraphs, vocabulary, examples, rule boxes, tables and practice drills.
 import { Fragment, useState } from 'react';
-import JText, { JString, splitLines } from './JText.jsx';
+import JText, { JString, Lines } from './JText.jsx';
 import Drill from './Drill.jsx';
 import { isVocabList, parseVocab, runsText } from '../../lib/guide/guide.js';
-import { tofuguFor } from '../../lib/guide/tofugu.js';
+import TofuguLinks from './TofuguLinks.jsx';
 
-const hasJP = (runs) => /[぀-ヿ㐀-鿿]/.test(runsText(runs));
 export const headingId = (id) => 'g-' + id.replace(/\./g, '-');
-
-/** List item: one line per original line; a Japanese first line (examples) is set larger. */
-function Lines({ runs }) {
-  const lines = splitLines(runs);
-  return lines.map((l, i) => (
-    <span key={i} className={'ln' + (i === 0 && hasJP(l) && lines.length > 1 ? ' jp' : '') + (i > 0 ? ' sub' : '')}>
-      <JText runs={l} />
-    </span>
-  ));
-}
 
 /** An example item: the "my words" version when there is one, with the original a tap away. */
 function Item({ runs, mine }) {
@@ -76,18 +65,6 @@ function Table({ block }) {
   );
 }
 
-/** "Also on Tofugu" links for a heading or lesson id; nothing when there's no matching article. */
-export function TofuguLinks({ id }) {
-  const links = tofuguFor(id);
-  if (!links.length) return null;
-  return (
-    <div className="g-ext">
-      <span className="g-ext-k">Tofugu</span>
-      {links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer">{l.title} ↗</a>)}
-    </div>
-  );
-}
-
 /** mine: { key → rewritten example } or null; path: key prefix for blocks inside boxes; lessonId: where drills save answers. */
 export default function Blocks({ blocks, mine = null, path = '', lessonId = '' }) {
   const item = (i, k, it) => <Item runs={it.runs} mine={mine?.[`${path}${i}.${k}`]} />;
@@ -96,7 +73,7 @@ export default function Blocks({ blocks, mine = null, path = '', lessonId = '' }
       case 'h': return (
         <Fragment key={i}>
           <h3 id={headingId(b.id)}>{!b.id.includes('-ex') && <span className="num">{b.id}</span>}<JString text={b.text} /></h3>
-          <TofuguLinks id={b.id} />
+          <TofuguLinks id={b.id} section={`${b.id} ${b.text}`} />
         </Fragment>
       );
       case 'label': return <div key={i} className="lbl"><JText runs={b.runs} /></div>;
