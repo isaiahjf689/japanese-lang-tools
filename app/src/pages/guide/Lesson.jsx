@@ -2,7 +2,8 @@
 // Swipe left / right for next / previous; pull down at the top for the contents.
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { leave, navigate, takeEnter, reducedMotion } from './transition.js';
-import Blocks, { headingId } from './Blocks.jsx';
+import Blocks, { headingId, TofuguLinks } from './Blocks.jsx';
+import { tofuguFor } from '../../lib/guide/tofugu.js';
 import { useSwipe, SWIPE } from '../../lib/useSwipe.js';
 import { useMyWords } from './useMyWords.js';
 import LessonSummary from './LessonSummary.jsx';
@@ -118,9 +119,10 @@ export default function Lesson({ lesson, meta, prev, next, size, setSize, onRead
       <h1><span className="num">{lesson.id.endsWith('.0') ? '' : lessonNum(lesson.id)}</span>{lesson.id.endsWith('.0') ? `${lesson.title}: Introduction` : lesson.title}</h1>
       {subs.length > 1 && (
         <nav className="g-toc" aria-label="On this page">
-          {subs.map((h) => <button key={h.id} onClick={() => jump(h.id)}>{!practice && <span className="num">{h.id.split('.').pop()}</span>}{h.text}</button>)}
+          {subs.map((h) => <button key={h.id} onClick={() => jump(h.id)}>{!practice && <span className="num">{h.id.split('.').pop()}</span>}{h.text}{tofuguFor(h.id).length > 0 && <span className="g-tf-dot" role="img" aria-label="Tofugu article" />}</button>)}
         </nav>
       )}
+      <TofuguLinks id={lesson.id} />
       {practice ? <p className="g-practice">Practice for {lessonNum(lesson.id)}. Type each answer (kanji or kana); it&apos;s checked when you press Enter or move on.</p> : <MyWordsBar mw={mw} level={level} />}
       <div className="g-body"><Blocks blocks={lesson.blocks} mine={practice ? null : mw.items} lessonId={lesson.id} /></div>
       {!practice && <LessonSummary lesson={lesson} />}
