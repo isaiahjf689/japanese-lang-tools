@@ -1,8 +1,10 @@
 // One lesson: title, "on this page" jumps, the text, then previous / next. Marks itself read at the end.
 // Swipe left / right for next / previous; pull down at the top for the contents.
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { leave, navigate, takeEnter, reducedMotion } from './transition.js';
-import Blocks, { headingId, TofuguLinks } from './Blocks.jsx';
+import Blocks, { headingId } from './Blocks.jsx';
+import TofuguLinks from './TofuguLinks.jsx';
+import { LevelContext } from './GuideContext.js';
 import { tofuguFor } from '../../lib/guide/tofugu.js';
 import { useSwipe, SWIPE } from '../../lib/useSwipe.js';
 import { useMyWords } from './useMyWords.js';
@@ -54,6 +56,7 @@ function SwipeHint({ drag, prev, next }) {
 export default function Lesson({ lesson, meta, prev, next, size, setSize, onRead, level, data }) {
   const mw = useMyWords(lesson, level, data);
   const end = useRef(null), root = useRef(null);
+  const lv = useMemo(() => (level && data ? { level, data } : null), [level, data]);
 
   // Slide in from the side we came from.
   useLayoutEffect(() => {
@@ -103,6 +106,7 @@ export default function Lesson({ lesson, meta, prev, next, size, setSize, onRead
   const jump = (id) => document.getElementById(headingId(id))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
+    <LevelContext.Provider value={lv}>
     <article className="g-lesson" ref={root}>
       <SwipeHint drag={drag} prev={prev} next={next} />
       <div className="g-top">
@@ -122,7 +126,7 @@ export default function Lesson({ lesson, meta, prev, next, size, setSize, onRead
           {subs.map((h) => <button key={h.id} onClick={() => jump(h.id)}>{!practice && <span className="num">{h.id.split('.').pop()}</span>}{h.text}{tofuguFor(h.id).length > 0 && <span className="g-tf-dot" role="img" aria-label="Tofugu article" />}</button>)}
         </nav>
       )}
-      <TofuguLinks id={lesson.id} />
+      <TofuguLinks id={lesson.id} section={`${lesson.id} ${lesson.title}`} />
       {practice ? <p className="g-practice">Practice for {lessonNum(lesson.id)}. Type each answer (kanji or kana); it&apos;s checked when you press Enter or move on.</p> : <MyWordsBar mw={mw} level={level} />}
       <div className="g-body"><Blocks blocks={lesson.blocks} mine={practice ? null : mw.items} lessonId={lesson.id} /></div>
       {!practice && <LessonSummary lesson={lesson} />}
@@ -134,5 +138,6 @@ export default function Lesson({ lesson, meta, prev, next, size, setSize, onRead
       </nav>
       <p className="g-tip">Swipe left or right for the next or previous lesson. Pull down at the top for the contents.</p>
     </article>
+    </LevelContext.Provider>
   );
 }

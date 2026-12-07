@@ -219,3 +219,28 @@ it('a lesson links to practice problems up to itself', async () => {
   await waitFor(() => expect(container.querySelector('.g-prac-here')).not.toBeNull());
   expect(container.querySelector('.g-prac-here').getAttribute('href')).toBe('#guide/practice/3.5');
 });
+
+it('例 next to a Tofugu link writes examples for that point with your words, saved per point', async () => {
+  localStorage.setItem('rd-key-anthropic', '"k"');
+  const { ai } = await import('./setup.js');
+  ai.reply = () => ({ content: [{ type: 'tool_use', name: 'respond', input: { items: [{ jp: '学校⟦に⟧行く。', en: 'Go to school.' }, { jp: '私は⟦食べない⟧。', en: 'I do not eat.' }] } }], stop_reason: 'tool_use' });
+  location.hash = '#guide/3.8';
+  const { container } = render(<App />);
+  await waitFor(() => expect(container.querySelector('.g-lesson h1')?.textContent).toContain('Particles used with verbs'));
+  expect(screen.getByRole('link', { name: 'Particle に ↗' })).toBeTruthy(); // the article is still only a link
+  fireEvent.click(screen.getByRole('button', { name: 'Examples with my words: Particle に' }));
+  const panel = await screen.findByRole('region', { name: 'Particle に examples with your words' });
+  await waitFor(() => expect(panel.textContent).toContain('学校に行く。'));
+  expect(panel.querySelector('.hl').textContent).toBe('に');
+  expect(ai.calls[0].body.messages[0].content).toContain('GRAMMAR POINT: Particle に');
+  expect(get('gd-pt-particle-ni').items).toHaveLength(2);
+
+  // Closing and reopening uses the saved set; no new call.
+  fireEvent.click(screen.getByRole('button', { name: 'Examples with my words: Particle に' }));
+  expect(screen.queryByRole('region', { name: 'Particle に examples with your words' })).toBe(null);
+  fireEvent.click(screen.getByRole('button', { name: 'Examples with my words: Particle に' }));
+  await screen.findByText(/2 examples with your words/);
+  const n = ai.calls.length;
+  fireEvent.click(screen.getByRole('button', { name: 'New set' }));
+  await waitFor(() => expect(ai.calls.length).toBeGreaterThan(n));
+});
